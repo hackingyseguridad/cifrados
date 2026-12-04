@@ -3,59 +3,73 @@
 # Lee un fichero ip.txt con ip o fqdn 
 # chquea el cifrado Postcuantico PQC en el puerto 443
 # hackingyseguridad 2026
+# Comprueba X25519MLKEM768 en varios puertos TLS
+# Uso: bash testcifrados.sh [fichero_ips]
+# Solo muestra los IP:puerto que completan el handshake TLS
 
-
-PORT=443
+PORTS="443 8443 10443"
 OPENSSL=openssl
-TOTAL=0
+T=5
+LISTA=${1-ip.txt}
 SI=0
 NO=0
-ERR=0
 
-while read IP
-do
-    [ -z "$IP" ] && continue
+[ -f "$LISTA" ] || { echo "No existe $LISTA"; exit 1; }
 
-    TOTAL=`expr $TOTAL + 1`
+# Sin soporte PQC local, todo saldria como NO
+$OPENSSL list -kem-algorithms 2>/dev/null | grep MLKEM768 >/dev/null ||
+    echo "AVISO: este openssl no soporta ML-KEM (requiere 3.5+), el resultado PQC no es valido"
 
-    R=`timeout 5 $OPENSSL s_client \
-        -connect "$IP:$PORT" \
-        -tls1_3 \
-        -groups X25519MLKEM768 \
-        -brief </dev/null 2>&1`
+TO=
+type timeout >/dev/null 2>&1 && TO=1
 
-    if echo "$R" | grep -q "X25519MLKEM768" &&
-       echo "$R" | grep -q "CONNECTION ESTABLISHED"
-    then
-        printf "\033[32m%-18s SI  -> X25519MLKEM768\033[0m\n" "$IP"
-        SI=`expr $SI + 1`
+# s_client con limite de tiempo, con o sin el comando timeout
+tls() {
+    if [ -n "$TO" ]; then
+        timeout $T $OPENSSL s_client "$@" </dev/null 2>&1
     else
-        R=`timeout 5 $OPENSSL s_client \
-            -connect "$IP:$PORT" \
-            -brief </dev/null 2>&1`
-
-        if echo "$R" | grep -q "CONNECTION ESTABLISHED"
-        then
-            G=`echo "$R" | grep -E "Negotiated TLS1.3 group:|Peer Temp Key:|Server Temp Key:" | head -1 | cut -d: -f2-`
-
-            C=`echo "$R" | grep "Ciphersuite:" | head -1 | cut -d: -f2-`
-
-            [ -z "$G" ] && G="Grupo desconocido"
-
-            printf "\033[31m%-18s NO  -> %s | %s\033[0m\n" "$IP" "$G" "$C"
-
-            NO=`expr $NO + 1`
-        else
-            printf "\033[33m%-18s ERR -> Sin conexion TLS\033[0m\n" "$IP"
-            ERR=`expr $ERR + 1`
-        fi
+        $OPENSSL s_client "$@" </dev/null 2>&1 &
+        PID=$!
+        ( sleep $T; kill $PID ) >/dev/null 2>&1 &
+        VIG=$!
+        wait $PID 2>/dev/null
+        kill $VIG 2>/dev/null
     fi
+}
 
-done < ip.txt
+while read IP RESTO || [ -n "$IP" ]
+do
+    IP=`echo "$IP" | tr -d '\015'`
+    case "$IP" in
+        ""|\#*) continue ;;
+    esac
+
+    for P in $PORTS
+    do
+        # 1) Responde TLS?
+        R=`tls -connect "$IP:$P"`
+        C=`echo "$R" | sed -n 's/.*Cipher is //p' | head -n 1`
+        case "$C" in
+            ""|*NONE*) continue ;;
+        esac
+
+        # 2) Acepta el grupo hibrido PQC?
+        Q=`tls -connect "$IP:$P" -tls1_3 -groups X25519MLKEM768`
+        case "$Q" in
+            *"group: X25519MLKEM768"*)
+                printf '\033[32m%-22s SI  X25519MLKEM768\033[0m\n' "$IP:$P"
+                SI=`expr $SI + 1`
+                ;;
+            *)
+                G=`echo "$R" | sed -n -e 's/.*Temp Key: //p' -e 's/.*TLS1.3 group: //p' | head -n 1`
+                printf '\033[31m%-22s NO  %s | %s\033[0m\n' "$IP:$P" "${G:-grupo desconocido}" "$C"
+                NO=`expr $NO + 1`
+                ;;
+        esac
+    done
+done < "$LISTA"
 
 echo "------------------------------------------------"
-echo "Total activos : $TOTAL"
+echo "Responden     : `expr $SI + $NO`"
 echo "SI  (PQC)     : $SI"
 echo "NO  (clasico) : $NO"
-echo "ERR (sin dato): $ERR"
-
