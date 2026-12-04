@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Lee un fichero ip.txt con ip o fqdn 
-# chquea el cifrado Postcuantico en el puerto 443
+# chquea el cifrado Postcuantico PQC en el puerto 443
 # hackingyseguridad 2026
 
 
