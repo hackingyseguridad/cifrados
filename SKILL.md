@@ -8,7 +8,8 @@ description: >
   audit de seguridad criptográfica, cipher audit, algoritmos obsoletos, CVSS criptográfico,
   intercambio de claves, certificados digitales. También activar cuando el usuario quiera:
   comprobar fortaleza de cifrados, detectar cifrados deprecados, generar claves seguras,
-  analizar suite criptográfica, testear TLS/SSL, evaluar vulnerabilidades criptográficas.
+  analizar suite criptográfica, testear TLS/SSL, evaluar vulnerabilidades criptográficas,
+  criptografía post-cuántica (PQC), ML-KEM, ML-DSA, SLH-DSA o migración poscuántica.
   Repositorio de referencia: https://github.com/hackingyseguridad/cifrados
 ---
 
@@ -18,6 +19,8 @@ Skill de auditoría ofensiva de criptografía en sistemas objetivo. Cubre recono
 suite criptográfica → análisis de fortaleza → detección de cifrados débiles/deprecados →
 explotación de vulnerabilidades criptográficas → hardening recomendado → documentación
 de hallazgos en informe de seguridad.
+
+> **Estado a 05-12-2026:** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, sin detallar los algoritmos; según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso. Evaluar siempre la preparación PQC (fase 2.4).
 
 ---
 
@@ -65,11 +68,11 @@ ssh-audit -j audit_$(date +%Y%m%d).json target.com  # JSON output
 # Con nmap
 nmap -p 22 --script ssh2-enum-algos target.com
 
-# Listar algoritmos disponibles en servidor SSH
-ssh -Q cipher usuario@target.com
-ssh -Q mac usuario@target.com
-ssh -Q kex usuario@target.com
-ssh -Q key-alg usuario@target.com
+# ssh -Q lista lo que soporta el cliente LOCAL (para el servidor: ssh-audit o nmap)
+ssh -Q cipher
+ssh -Q mac
+ssh -Q kex
+ssh -Q key-sig
 ```
 
 ### 1.3 Tabla de decisión — Protocolo a auditar
@@ -143,22 +146,69 @@ done
 openssl s_client -connect target.com:443 -tls1_2 2>/dev/null | grep "Server Temp Key"
 
 # Resultados esperados:
-# ✅ ECDH (P-384) = Seguro
-# ✅ ECDH (X25519) = Seguro
-# ⚠️  ECDH (P-256) = Aceptable pero débil
+# ✅ X25519MLKEM768 / SecP384r1MLKEM1024 = Híbrido PQC
+# ⚠️  ECDH (P-384) = Clásico, transición
+# ⚠️  ECDH (X25519 o P-256) = En retirada si va en solitario
 # ❌ DH (1024 bits) = Vulnerable (LogJam CVE-2015-4000)
 # ❌ DH (512 bits) = CRÍTICO
 
 # Script de evaluación DH
 #!/bin/bash
-SIZE=$(echo | openssl s_client -connect $1:443 2>/dev/null | grep "Server Temp Key" | grep -oP '\d+(?= bits)')
-if [ $SIZE -lt 1024 ]; then
+SIZE=$(echo | openssl s_client -connect $1:443 -tls1_2 -cipher "DHE" 2>/dev/null | grep -oP 'Server Temp Key: DH, \K\d+')
+if [ -z "$SIZE" ]; then
+    echo "ℹ️  El servidor no negocia DHE"
+elif [ $SIZE -lt 1024 ]; then
     echo "❌ CRÍTICO: DH $SIZE bits (Vulnerable a LogJam)"
 elif [ $SIZE -lt 2048 ]; then
     echo "⚠️  DÉBIL: DH $SIZE bits"
+elif [ $SIZE -lt 3072 ]; then
+    echo "⚠️  SOLO COMPATIBILIDAD: DH $SIZE bits"
 else
     echo "✅ ACEPTABLE: DH $SIZE bits"
 fi
+```
+
+### 2.4 Preparación poscuántica (PQC)
+
+| Algoritmo actual | Uso | Sustituir por | Hallazgo si se usa en solitario |
+|------------------|-----|---------------|---------------------------------|
+| **RSA-2048 / RSA-4096** | Intercambio de claves | ML-KEM (FIPS 203) | 🔴 Alta |
+| **RSA** | Firma | ML-DSA (FIPS 204) o SLH-DSA (FIPS 205) | 🟡 Media |
+| **DH / DHE, ECDH / ECDHE** | Intercambio de claves | ML-KEM, híbrido en la transición | 🔴 Alta |
+| **ECDSA, DSA** | Firma | ML-DSA | 🟡 Media (DSA: Alta) |
+| **Ed25519, Ed448** | Firma | ML-DSA o SLH-DSA | 🟡 Media |
+| **CA con ECDSA P-256** | Cadena de certificados | Cadena sin CA P-256 | 🔴 Alta (Chrome, 15-03-2027) |
+
+La severidad es orientativa: ajustarla según la vida útil de los datos (capturar ahora, descifrar después).
+
+```bash
+#!/bin/bash
+# pqc_check.sh <target> [puerto]  (requiere OpenSSL >= 3.5)
+TARGET=$1
+PORT=${2:-443}
+
+if ! openssl list -kem-algorithms 2>/dev/null | grep -qi "ML-KEM"; then
+    echo "OpenSSL local sin ML-KEM: no se puede evaluar"; exit 2
+fi
+
+for GROUP in X25519MLKEM768 SecP384r1MLKEM1024; do
+    if echo | openssl s_client -connect $TARGET:$PORT -servername $TARGET -tls1_3 -groups $GROUP 2>/dev/null | grep -qE "Cipher is [A-Z0-9]"; then
+        echo "✅ $GROUP soportado"
+    else
+        echo "❌ $GROUP no negociado"
+    fi
+done
+
+# Claves de la cadena enviada (la primera es la del servidor)
+echo | openssl s_client -connect $TARGET:$PORT -servername $TARGET -showcerts 2>/dev/null |
+awk '/BEGIN CERT/{f=1} f{print} /END CERT/{f=0; print "@@"}' |
+awk -v RS='@@\n' 'NF{n++; cmd="echo \"[cert " n "]\"; openssl x509 -noout -subject -text | grep -E \"subject=|Public-Key|NIST CURVE\""; print | cmd; close(cmd)}'
+```
+
+```bash
+# SSH: intercambio y claves PQC ofrecidos por el servidor
+ssh-audit target.com | grep -Ei "mlkem|sntrup|mldsa"
+nmap -p 22 --script ssh2-enum-algos target.com | grep -Ei "mlkem|sntrup|mldsa"
 ```
 
 ---
@@ -171,9 +221,9 @@ fi
 |-----|-----------------|-------------------|------|-------------|-----------|
 | **CVE-2016-2183** | DES, 3DES en CBC | TLS hasta 1.2 | 6.5 | Sweet32 Birthday Attack | `echo \| openssl s_client -connect target:443 -cipher "DES:3DES"` |
 | **CVE-2013-2566** | RC4 | TLS todas | 5.9 | RC4 Biases | `echo \| openssl s_client -connect target:443 -cipher "RC4"` |
-| **CVE-2019-9721** | Blowfish en CBC | General | 5.3 | 64-bit block collision | Detectar Blowfish en suite |
+| **CVE-2016-2183** | Blowfish en CBC | General | 6.5 | Sweet32 (bloque de 64 bits) | Detectar Blowfish en suite |
 | **CVE-2015-4000** | Diffie-Hellman < 1024 | TLS todas | 8.8 | LogJam (precomputed DH) | Tamaño DH < 1024 bits |
-| **CVE-2005-0567** | MD5 | Certificados | 5.0 | MD5 colisiones | Certificados con firma MD5 |
+| **CVE-2004-2761** | MD5 | Certificados | 5.0 | MD5 colisiones | Certificados con firma MD5 |
 
 ### 3.2 Script de detección automática de CVE criptográficos
 
@@ -188,7 +238,7 @@ echo "[*] Escaneando $TARGET:$PORT en busca de vulnerabilidades criptográficas"
 
 # Función para comprobar soporte de cifrado
 check_cipher() {
-    echo | openssl s_client -connect $TARGET:$PORT -cipher "$1" 2>/dev/null | grep -q "Cipher" && return 0 || return 1
+    echo | openssl s_client -connect $TARGET:$PORT -tls1_2 -cipher "$1" 2>/dev/null | grep -qE "Cipher is [A-Z0-9]"
 }
 
 # CVE-2016-2183 (Sweet32)
@@ -206,17 +256,17 @@ openssl s_client -connect $TARGET:$PORT 2>/dev/null | openssl x509 -noout -text 
     echo "❌ Certificado firmado con MD5 (inseguro desde 2004)"
 
 # DH < 1024 bits (LogJam)
-DH_SIZE=$(echo | openssl s_client -connect $TARGET:$PORT 2>/dev/null | grep "Server Temp Key" | grep -oP '\d+')
+DH_SIZE=$(echo | openssl s_client -connect $TARGET:$PORT -tls1_2 -cipher "DHE" 2>/dev/null | grep -oP 'Server Temp Key: DH, \K\d+')
 if [ ! -z "$DH_SIZE" ] && [ "$DH_SIZE" -lt 1024 ]; then
     echo "⚠️  CVE-2015-4000 (LogJam): DH $DH_SIZE bits (< 1024)"
 fi
 
 # TLS 1.0 / 1.1 (deprecados)
-if echo | openssl s_client -connect $TARGET:$PORT -tls1 2>/dev/null | grep -q "Protocol.*TLSv1"; then
+if echo | openssl s_client -connect $TARGET:$PORT -tls1 2>/dev/null | grep -qE "Cipher is [A-Z0-9]"; then
     echo "❌ TLS 1.0 detectado (DEPRECADO)"
 fi
 
-if echo | openssl s_client -connect $TARGET:$PORT -tls1_1 2>/dev/null | grep -q "Protocol.*TLSv1.1"; then
+if echo | openssl s_client -connect $TARGET:$PORT -tls1_1 2>/dev/null | grep -qE "Cipher is [A-Z0-9]"; then
     echo "❌ TLS 1.1 detectado (DEPRECADO)"
 fi
 
@@ -234,8 +284,8 @@ TARGET=$1
 
 echo "[*] Auditando SSH en $TARGET"
 
-# Obtener cifrados ofrecidos
-CIPHERS=$(ssh -Q cipher $TARGET 2>/dev/null)
+# Obtener cifrados ofrecidos por el servidor
+CIPHERS=$(nmap -p 22 --script ssh2-enum-algos $TARGET | sed -n '/encryption_algorithms/,/mac_algorithms/p' | awk 'NF==2 && $1 ~ /^\|/ {print $2}')
 
 echo "[*] Cifrados detectados:"
 for cipher in $CIPHERS; do
@@ -258,13 +308,13 @@ done
 # Cifrado MAC débil
 echo ""
 echo "[*] Algoritmos MAC detectados:"
-MACS=$(ssh -Q mac $TARGET 2>/dev/null)
+MACS=$(nmap -p 22 --script ssh2-enum-algos $TARGET | sed -n '/mac_algorithms/,/compression_algorithms/p' | awk 'NF==2 && $1 ~ /^\|/ {print $2}')
 for mac in $MACS; do
     case $mac in
-        md5* | sha1*)
+        hmac-md5* | hmac-sha1*)
             echo "❌ DÉBIL: $mac"
             ;;
-        sha2-512* | sha2-256*)
+        hmac-sha2-512* | hmac-sha2-256*)
             echo "✅ FUERTE: $mac"
             ;;
     esac
@@ -343,18 +393,24 @@ done | sort -n | head -10
 ### 5.1 Generar pares de claves criptográficas seguras
 
 ```bash
-# RSA 4096 bits (recomendado)
+# --- PQC (OpenSSL >= 3.5, OpenSSH >= 10.6) ---
+openssl genpkey -algorithm ML-KEM-768 -out mlkem_key.pem
+openssl genpkey -algorithm ML-DSA-65 -out mldsa_key.pem
+ssh-keygen -t mldsa44-ed25519 -C "comment" -f id_mldsa44_ed25519
+
+# --- Clásicos (solo transición) ---
+# RSA 4096 bits
 openssl genrsa -out private_key.pem 4096
 openssl rsa -in private_key.pem -pubout -out public_key.pem
 
-# ECDSA con P-384 (más seguro, más rápido)
+# ECDSA con P-384
 openssl ecparam -name secp384r1 -genkey -noout -out ec_private_key.pem
 openssl ec -in ec_private_key.pem -pubout -out ec_public_key.pem
 
-# Ed25519 (recomendado para SSH/TLS moderno)
+# Ed25519 (compatibilidad; no es post-cuántico)
 ssh-keygen -t ed25519 -C "comment" -f id_ed25519
 
-# X25519 (Diffie-Hellman)
+# X25519 (solo dentro de un híbrido)
 openssl genpkey -algorithm X25519 -out x25519_key.pem
 
 # Generar certificado auto-firmado seguro
@@ -368,19 +424,21 @@ openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -node
 # AES-256 random key (32 bytes)
 openssl rand -hex 32 > aes.key
 
-# Encriptar archivo con AES-256-GCM
-openssl enc -aes-256-gcm -in plaintext.txt -out encrypted.bin -K $(xxd -p < aes.key) -P
+# Encriptar archivo con AES-256-GCM (openssl enc no admite AEAD)
+openssl cms -encrypt -binary -aes-256-gcm -in plaintext.txt -outform DER -out encrypted.bin \
+    -secretkey $(cat aes.key) -secretkeyid 01
 
 # Desencriptar
-openssl enc -d -aes-256-gcm -in encrypted.bin -K $(xxd -p < aes.key)
+openssl cms -decrypt -binary -inform DER -in encrypted.bin -out plaintext.txt \
+    -secretkey $(cat aes.key) -secretkeyid 01
 ```
 
 ### 5.3 Derivación segura de claves (PBKDF2)
 
 ```bash
-# Derivar clave de contraseña (16 bits salt, 100,000 iteraciones)
+# Derivar clave de contraseña (salt aleatorio, 600.000 iteraciones)
 openssl kdf -keylen 32 -kdfopt digest:SHA256 -kdfopt pass:password \
-    -kdfopt salt:00112233445566778899aabbccddee -kdfopt iter:100000 PBKDF2
+    -kdfopt salt:00112233445566778899aabbccddee -kdfopt iter:600000 PBKDF2
 
 # Con password en archivo
 openssl enc -aes-256-cbc -S 00112233445566778899 -in plaintext.txt -out encrypted.bin \
@@ -433,11 +491,11 @@ openssl req -in server.csr -text -noout
 | Campo | Recomendación | Riesgo si no cumple |
 |-------|---|---|
 | **Algoritmo de firma** | SHA-256 o superior | ❌ Colisiones MD5/SHA-1 |
-| **Tamaño de clave RSA** | >= 2048 bits | ❌ Fuerza bruta (< 2048) |
-| **Tipo de curva (ECDSA)** | P-384, P-521 | ⚠️ P-256 débil |
+| **Tamaño de clave RSA** | >= 3072 bits (transición) | ❌ Margen insuficiente |
+| **Tipo de curva (ECDSA)** | P-384, P-521 (transición) | ❌ CA P-256 rechazada por Chrome desde 15-03-2027 |
 | **Extensiones críticas** | Validadas | ❌ Bypass si no validadas |
 | **CN/SANs** | Coinciden con FQDN | ❌ MITM vía CN diferente |
-| **Validez** | < 1 año | ⚠️ Exposición prolongada |
+| **Validez** | Máx. 200 días (100 en 2027, 47 en 2029) | ⚠️ Exposición prolongada |
 | **Datos de Issuer** | CA conocida | ❌ Auto-firmado o CA no confiable |
 
 ---
@@ -453,6 +511,9 @@ openssl req -in server.csr -text -noout
 ssl_protocols TLSv1.3;  # Solo TLS 1.3
 ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
 ssl_prefer_server_ciphers off;
+
+# Intercambio híbrido PQC (OpenSSL >= 3.5)
+ssl_ecdh_curve X25519MLKEM768:SecP384r1MLKEM1024:secp384r1;
 
 ssl_certificate /etc/ssl/certs/server.crt;
 ssl_certificate_key /etc/ssl/private/server.key;
@@ -483,13 +544,14 @@ PermitEmptyPasswords no
 # Cifrados (TLS 1.3 style = solo AEAD)
 Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
 
-# Intercambio de claves
-KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384
+# Intercambio de claves (solo PQC híbrido; los clientes antiguos quedan fuera)
+KexAlgorithms mlkem768x25519-sha256
 
 # MAC
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 
-# Host keys (solo Ed25519)
+# Host keys (híbrida ML-DSA, OpenSSH >= 10.6; Ed25519 por compatibilidad)
+HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key
 HostKey /etc/ssh/ssh_host_ed25519_key
 
 # Security
@@ -602,7 +664,7 @@ REFERENCIAS:
 - CVE-2016-2183 (Sweet32): https://nvd.nist.gov/vuln/detail/CVE-2016-2183
 - OWASP A02:2021 Cryptographic Failures:
   https://owasp.org/Top10/A02_2021-Cryptographic_Failures/
-- RFC 7539 (ChaCha20-Poly1305): https://tools.ietf.org/html/rfc7539
+- RFC 8439 (ChaCha20-Poly1305): https://www.rfc-editor.org/rfc/rfc8439
 - NIST SP 800-38D (GCM): https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf
 
 ═══════════════════════════════════════════════════════════════════
@@ -620,6 +682,11 @@ REMEDIACIÓN:
     
     Configuración OpenSSH:
     Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
+    KexAlgorithms mlkem768x25519-sha256
+    
+    PQC:
+    - Activar X25519MLKEM768 en TLS
+    - Sustituir cadenas con CA ECDSA P-256
 
 [ ] IMPORTANTE (1-2 semanas):
     - Auditar toda la suite criptográfica
@@ -653,6 +720,8 @@ Signature algorithm: sha256WithRSAEncryption   ✅ CORRECTO
 | Certificado MD5 | 🔴 Crítica | Vencido | Regenerar inmediatamente |
 | TLS 1.0 habilitado | 🟡 Media | Activo | Deshabilitar en 7 días |
 | ChaCha20 no disponible | 🟢 Baja | Recomendación | Añadir cuando actualizar |
+| Sin intercambio híbrido PQC | 🔴 Alta | Activo | Activar ML-KEM híbrido |
+| CA ECDSA P-256 en la cadena | 🔴 Alta | Activo | Sustituir antes del 15-03-2027 |
 
 ---
 
@@ -663,14 +732,14 @@ Signature algorithm: sha256WithRSAEncryption   ✅ CORRECTO
 ```bash
 # Instalación en Kali Linux
 apt update
-apt install -y openssl openssl-tool sslscan testssl.sh ssh-audit nmap
+apt install -y openssl sslscan testssl.sh ssh-audit nmap
 
 # Python tools
 pip install cryptography pycryptodome paramiko requests --break-system-packages
 
 # Desde GitHub
 git clone https://github.com/drwetter/testssl.sh.git
-git clone https://github.com/PolyCore/ssh-audit.git
+git clone https://github.com/jtesta/ssh-audit.git
 ```
 
 ### Estándares y referencias
@@ -678,10 +747,15 @@ git clone https://github.com/PolyCore/ssh-audit.git
 | Documento | Descripción | URL |
 |-----------|-----------|-----|
 | **NIST FIPS 197** | Estándar AES | https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.197.pdf |
-| **RFC 7539** | ChaCha20-Poly1305 | https://tools.ietf.org/html/rfc7539 |
+| **RFC 8439** | ChaCha20-Poly1305 | https://www.rfc-editor.org/rfc/rfc8439 |
 | **RFC 8446** | TLS 1.3 | https://tools.ietf.org/html/rfc8446 |
 | **NIST SP 800-175B** | Recomendaciones criptográficas | https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-175B.pdf |
 | **OWASP A02:2021** | Cryptographic Failures | https://owasp.org/Top10/A02_2021-Cryptographic_Failures/ |
+| **FIPS 203** | ML-KEM | https://csrc.nist.gov/pubs/fips/203/final |
+| **FIPS 204** | ML-DSA | https://csrc.nist.gov/pubs/fips/204/final |
+| **FIPS 205** | SLH-DSA | https://csrc.nist.gov/pubs/fips/205/final |
+| **RFC 10024** | Híbridos ML-KEM en TLS 1.3 | https://datatracker.ietf.org/doc/rfc10024/ |
+| **NIST IR 8547** | Transición PQC | https://csrc.nist.gov/pubs/ir/8547/final |
 
 ### Bases de datos de vulnerabilidades
 
@@ -700,7 +774,7 @@ cd cifrados
 
 # Instalar dependencias
 apt update
-apt install -y openssl openssl-tools sslscan nmap ssh-audit
+apt install -y openssl sslscan nmap ssh-audit
 
 # testssl.sh
 git clone https://github.com/drwetter/testssl.sh.git
@@ -763,9 +837,10 @@ prohibido por la ley.
 ### Cumplimiento Legal Requerido
 
 **España — Código Penal:**
-- Art. 197.1 CP: Acceso sin consentimiento a datos protegidos ✅ Necesita **autorización previa**
-- Art. 197.2 CP: Divulgación de datos protegidos = 1-4 años prisión
-- Art. 198 CP: Acceso fraudulento a sistemas = 6 meses-2 años prisión
+- Art. 197.1 CP: Apoderamiento de secretos o interceptación de comunicaciones ✅ Necesita **autorización previa**
+- Art. 197.2 CP: Acceso o uso no autorizado de datos personales = 1-4 años prisión
+- Art. 197 bis CP: Acceso no autorizado a sistemas = 6 meses-2 años prisión
+- Art. 198 CP: Agravación si el autor es autoridad o funcionario público
 
 **Unión Europea:**
 - RGPD (2016/679): Protección de datos + cifrado obligatorio (Arts. 32-34)
@@ -783,10 +858,10 @@ prohibido por la ley.
 ## REFERENCIAS
 
 - **Repositorio:** https://github.com/hackingyseguridad/cifrados
-- **Documentación completa:** https://github.com/hackingyseguridad/cifrados/blob/main/cifrados.md
+- **Documentación completa:** https://github.com/hackingyseguridad/cifrados/blob/main/CIFRADOS.md
 - **Web:** https://www.hackingyseguridad.com
 
 **Autor:** @antonio_taboada | **Licencia:** GPL-3.0  
-**Versión:** 2.1 | **Última actualización:** enero 2026
+**Versión:** 3.0 | **Última actualización:** diciembre 2026
 
 ---
