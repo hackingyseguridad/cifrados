@@ -2,7 +2,7 @@
 
 ---
 
-> **Resumen ejecutivo (05-12-2026):** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, halladas con IA. No detallan los algoritmos; según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. **Acción:** activar híbridos con ML-KEM, retirar CA ECDSA P-256 (Chrome, 15-03-2027) y planificar la migración. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso.
+> **Resumen ejecutivo:**
 
 ---
 
@@ -10,7 +10,7 @@
 
 [#1--protocolos-y-cifrados-recomendados](#1--protocolos-y-cifrados-recomendados)
 
-| Protocolo                             | Seguridad Media (Recomendado)                            | Seguridad Alta (Recomendado)                              |
+| Protocolo                             | Seguridad Media (Recomendado)                            | Seguridad Alta                                            |
 | ------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
 | **Protocolos TLS**                    | TLS 1.3, TLS 1.2 (solo ECDHE + AEAD, por compatibilidad) | TLS 1.3                                                   |
 | **Cifrado de transporte (TLS/SSH)**   | AES-128-GCM, CHACHA20-POLY1305                           | AES-256-GCM, CHACHA20-POLY1305                            |
