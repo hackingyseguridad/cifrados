@@ -1,6 +1,5 @@
 ### Cifrados: Auditoría Criptográfica y análisis 
 
-> **Estado a 05-12-2026:** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, halladas con IA, sin detallar los algoritmos. Según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso.
 
 ---
 
