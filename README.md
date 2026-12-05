@@ -2,7 +2,7 @@
 
 ---
 
-> **Resumen ejecutivo:**
+> **Tablas resumen:**
 
 ---
 
