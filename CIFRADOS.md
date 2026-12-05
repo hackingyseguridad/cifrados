@@ -1,5 +1,7 @@
 ### Cifrados: Auditoría Criptográfica y análisis 
 
+> **Estado a 05-12-2026:** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, halladas con IA, sin detallar los algoritmos. Según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso.
+
 ---
 
 ### Tabla de Contenidos
@@ -69,6 +71,8 @@ Usa un **par de claves**: clave pública (para cifrar) y clave privada (para des
 
 **Ejemplos:** RSA, ECDSA, EdDSA, ElGamal
 
+> **PQC:** RSA, ECDSA, EdDSA, ElGamal, DH y ECDH son vulnerables a un ordenador cuántico. Sustitutos: ML-KEM (claves), ML-DSA y SLH-DSA (firma).
+
 #### 3. Funciones Hash Criptográficas
 
 Convierte datos de cualquier tamaño en una cadena de tamaño fijo (resumen/fingerprint).
@@ -119,7 +123,7 @@ Convierte datos de cualquier tamaño en una cadena de tamaño fijo (resumen/fing
 Algoritmo: DES / 3DES
 Tamaño de Clave: 56 bits / 168 bits (3DES)
 Tamaño de Bloque: 64 bits
-Estado: DEPRECADO desde 2013
+Estado: DEPRECADO (3DES no permitido para cifrar desde 2024, NIST SP 800-131A)
 ```
 
 **Problemas:**
@@ -130,7 +134,7 @@ Estado: DEPRECADO desde 2013
 
 **Referencias:**
 - CVE-2016-2183 (Sweet32 Birthday Attack)
-- RFC 8246 (Deprecación de DES y 3DES en TLS)
+- NIST SP 800-131A (retirada de DES y 3DES)
 
 **Auditoría:**
 ```bash
@@ -151,7 +155,7 @@ sshpass -p "password" ssh -c 3des-cbc usuario@host
 ```
 Algoritmo: RC4
 Tipo: Cifrado de flujo
-Estado: PROHIBIDO en TLS 1.3 (RFC 7539)
+Estado: PROHIBIDO en TLS (RFC 7465)
 ```
 
 **Problemas:**
@@ -184,7 +188,7 @@ Estado: DEPRECADO
 | **Tamaño de salida** | 128 bits | 160 bits |
 | **Colisiones encontradas** | Sí (2004) | Sí (2017, SHAttered) |
 | **Vulnerabilidad** | Débil | Débil |
-| **Estado legal** | Deprecado | Deprecado en FIPS 180-1 |
+| **Estado normativo** | Deprecado | Deprecado por NIST (retirada total antes de 2031) |
 
 **Referencias:**
 - CVE-2004-2761 (Colisiones MD5)
@@ -232,7 +236,7 @@ Estándar: NIST FIPS 197
 - Estándar federal estadounidense desde 2001
 - Ampliamente adoptado en todo el mundo
 - Altamente optimizado en hardware (AES-NI)
-- Seguro para clasificación TOP SECRET
+- AES-256 aprobado por la NSA para información TOP SECRET (CNSA)
 
 **Modos seguros:**
 - **GCM** (Galois/Counter Mode) - Autenticado, recomendado
@@ -240,24 +244,24 @@ Estándar: NIST FIPS 197
 - **XTS** - Para encriptación de discos
 
 **Variantes:**
-- **AES-128:** Seguro hasta ~2030 (128 bits = 2⁶⁴ operaciones de colisión)
-- **AES-192:** Seguro hasta ~2040
-- **AES-256:** Seguro a largo plazo, resistente a ataques cuánticos teóricos
+- **AES-128:** Seguro frente a ataques clásicos; margen menor ante ataques cuánticos (Grover)
+- **AES-192:** Margen intermedio
+- **AES-256:** Recomendado a largo plazo y en perfiles PQC (CNSA 2.0)
 
 **Implementación segura:**
 ```bash
 ### Generar clave AES-256 aleatoria
 openssl rand -hex 32
 
-### Cifrar archivo con AES-256-GCM
-openssl enc -aes-256-gcm -in archivo.txt -out archivo.txt.enc -pass pass:"contraseña" -P
+### Cifrar archivo con AES-256-GCM (openssl enc no admite modos AEAD; usar openssl cms)
+openssl rand -hex 32 > key.hex
+openssl cms -encrypt -binary -aes-256-gcm -in archivo.txt -outform DER -out archivo.txt.enc \
+    -secretkey $(cat key.hex) -secretkeyid 01
 
 ### Descifrar
-openssl enc -d -aes-256-gcm -in archivo.txt.enc -pass pass:"contraseña"
+openssl cms -decrypt -binary -inform DER -in archivo.txt.enc -out archivo.txt \
+    -secretkey $(cat key.hex) -secretkeyid 01
 
-### Con archivo de clave (más seguro)
-dd if=/dev/urandom of=key.bin bs=32 count=1
-openssl enc -aes-256-cbc -in archivo.txt -out archivo.txt.enc -K $(xxd -p < key.bin) -iv 0000000000000000000000000000000
 ```
 
 **Referencias:**
@@ -282,7 +286,7 @@ Inventor: Daniel J. Bernstein
 - Resistente a ataques de timing (time-constant)
 - No requiere permiso de patentes
 - Seguro y auditado
-- Estándar en TLS 1.3 (RFC 7539)
+- Estándar en TLS 1.3 (RFC 8446; algoritmo en RFC 8439)
 - Usado en OpenSSH, WireGuard
 
 **Características de seguridad:**
@@ -307,7 +311,7 @@ EOF
 ```
 
 **Referencias:**
-- RFC 7539 (ChaCha20 y Poly1305 para IETF)
+- RFC 7539 (ChaCha20 y Poly1305, obsoleta)
 - RFC 8439 (ChaCha20 y Poly1305 - Estándar IETF)
 
 ---
@@ -338,11 +342,48 @@ AES:       ~0.8 GB/s (sin AES-NI)
 
 | Algoritmo | Clave Mín | Clave Típ | Estado | Caso de Uso |
 |-----------|-----------|-----------|--------|-----------|
-| **RSA** | 2048 bits | 4096 bits | Confiable | Cifrado, firma, TLS |
-| **ECDSA** | P-256 | P-384, P-521 | Recomendado | Firma, ECDH |
-| **EdDSA** | 256 bits | 256 bits | Recomendado | Firma (SSH, criptografía moderna) |
-| **ECDH** | P-256 | P-384, P-521 | Recomendado | Intercambio de claves |
-| **X25519** | 256 bits | 256 bits | Recomendado | Intercambio de claves (post-cuántico resistente) |
+| **RSA** | 3072 bits | 4096 bits | Transición (migrar a PQC) | Cifrado, firma, TLS |
+| **ECDSA** | P-384 | P-384, P-521 | Transición (retirar P-256) | Firma |
+| **EdDSA** | 256 bits | 456 bits | En retirada en solitario | Firma (SSH) |
+| **ECDH** | P-384 | P-384, P-521 | Transición | Intercambio de claves |
+| **X25519** | 256 bits | 256 bits | Solo en híbrido | Intercambio de claves (**no** es post-cuántico) |
+
+#### 5. Criptografía Post-Cuántica (PQC)
+
+| Algoritmo | Estándar | Parámetro recomendado | Máxima seguridad | Caso de Uso |
+|-----------|----------|-----------------------|------------------|-------------|
+| **ML-KEM** (Kyber) | FIPS 203 | ML-KEM-768 | ML-KEM-1024 | Intercambio de claves |
+| **ML-DSA** (Dilithium) | FIPS 204 | ML-DSA-65 | ML-DSA-87 | Firma |
+| **SLH-DSA** (SPHINCS+) | FIPS 205 | Según perfil | Nivel 5 | Firma basada en hash |
+| **LMS / XMSS** | SP 800-208 | Según perfil | Según perfil | Firma de firmware |
+| **X25519MLKEM768** | RFC 10024 | Híbrido | SecP384r1MLKEM1024 | TLS 1.3 |
+
+Pendientes de estándar final: FN-DSA (Falcon) y HQC.
+
+**Sustitución de algoritmos:**
+
+| Algoritmo actual | Sustituir por |
+|------------------|---------------|
+| RSA-2048 / RSA-4096 (claves) | ML-KEM |
+| RSA (firma) | ML-DSA o SLH-DSA |
+| DH / DHE, ECDH / ECDHE | ML-KEM (híbrido durante la transición) |
+| ECDSA, DSA | ML-DSA |
+| Ed25519, Ed448 | ML-DSA o SLH-DSA |
+
+**Calendario:** Chrome deja de confiar en claves de CA ECDSA P-256 el 15-03-2027. NIST IR 8547: RSA y ECC obsoletos después de 2030 y no permitidos después de 2035.
+
+**Implementación (OpenSSL ≥ 3.5, OpenSSH ≥ 10.6):**
+```bash
+### Generar claves PQC
+openssl genpkey -algorithm ML-KEM-768 -out mlkem.pem
+openssl genpkey -algorithm ML-DSA-65 -out mldsa.pem
+
+### Clave SSH híbrida ML-DSA + Ed25519
+ssh-keygen -t mldsa44-ed25519
+
+### Comprobar intercambio híbrido en un servidor TLS
+openssl s_client -connect target.com:443 -groups X25519MLKEM768 -brief </dev/null
+```
 
 ---
 
@@ -400,6 +441,9 @@ ssh -Q cipher host
 ssh -Q cipher-auth host  
 ssh -Q mac host
 ssh -Q kex host
+### Algoritmos PQC que soporta el cliente local
+ssh -Q kex | grep -i mlkem
+ssh -Q key | grep -i mldsa
 ssh -Q key host
 
 ### Fuerza bruta de cifrados (testing autorizado)
@@ -521,15 +565,18 @@ bettercap -iface eth0
 | **NIST FIPS 180-4** | Estándar SHA |
 | **NIST SP 800-38D** | Modos AEAD (GCM, CCM) |
 | **RFC 7539** | ChaCha20-Poly1305 |
+| **RFC 8439** | ChaCha20-Poly1305 (sustituye a RFC 7539) |
 | **RFC 7748** | Elliptic Curves for Security (X25519) |
 | **RFC 8446** | TLS 1.3 (últimas recomendaciones) |
+| **FIPS 203 / 204 / 205** | ML-KEM, ML-DSA, SLH-DSA |
+| **RFC 10024** | Híbridos ML-KEM en TLS 1.3 |
+| **NIST IR 8547** | Transición a criptografía post-cuántica |
 
 ### Referencias de Vulnerabilidades
 
 - **CVE-2016-2183** - Sweet32 Birthday Attack (DES, 3DES)
 - **CVE-2013-2566** - RC4 Biases
 - **CVE-2014-0160** - Heartbleed (OpenSSL)
-- **CVE-2018-12326** - ChaCha20 nonce reuse
 - **CVE-2024-6387** - regreSSHion (OpenSSH)
 
 ### OWASP
@@ -542,13 +589,14 @@ bettercap -iface eth0
 
 #### España - Código Penal
 
-- **Art. 197.1 CP:** Acceso a datos protegidos sin consentimiento ✅ Necesita **autorización previa**
-- **Art. 197.2 CP:** Divulgación de datos protegidos = Pena de 1-4 años
-- **Art. 198 CP:** Acceso fraudulento a sistemas = Pena de 6 meses-2 años
+- **Art. 197.1 CP:** Apoderamiento de secretos o interceptación de comunicaciones. ✅ Necesita **autorización previa**
+- **Art. 197.2 CP:** Acceso o uso no autorizado de datos personales protegidos
+- **Art. 197 bis CP:** Acceso no autorizado a sistemas de información
+- **Art. 198 CP:** Agravación cuando el autor es autoridad o funcionario público
 
 #### Unión Europea
 
-- **RGPD (Reglamento 2016/679):** Protección de datos personales - Artículos 32-34 (encriptación obligatoria)
+- **RGPD (Reglamento 2016/679):** Protección de datos personales - Artículos 32-34 (el cifrado como medida de seguridad apropiada)
 - **Directiva NIS 2 (2022/2555):** Seguridad de redes e información
 
 #### Autorización Previa
@@ -569,17 +617,20 @@ bettercap -iface eth0
 
 ```
 DEBE SOPORTAR:
-- TLS 1.3
+- TLS 1.3 con X25519MLKEM768 o SecP384r1MLKEM1024
 - ChaCha20-Poly1305
 - AES-256-GCM
-- ECDHE con X25519 o P-384
-- Ed25519 para firmas
+- Respaldo clásico provisional: ECDHE P-384
+- SSH con mlkem768x25519-sha256
+- Firmas: ML-DSA cuando esté disponible; mientras, ECDSA P-384 o RSA ≥ 3072
 
 NUNCA:
 - SSLv3, TLS 1.0, TLS 1.1
 - DES, 3DES, RC4
 - MD5, SHA-1
 - ECB mode
+- CA con ECDSA P-256
+- P-256, X25519, Ed25519 o RSA-2048 en solitario en despliegues nuevos
 ```
 
 ### Para Auditoría Segura
