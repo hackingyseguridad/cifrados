@@ -1,6 +1,8 @@
 ### Cifrados recomendados 
 
 > **Repositorio de protocolos y cifrados seguros recomendados para implementaciones criptográficas modernas.**
+>
+> **Estado a 05-12-2026:** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, halladas con IA, sin detallar los algoritmos. Según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso. **Acción:** migrar a PQC, con híbridos durante la transición.
 
 ### Tabla de Contenidos
 
@@ -50,7 +52,7 @@ Se clasifica las recomendaciones en **4 niveles de seguridad**:
 | **TLS 1.2** | ✅ Soportado | 2008 | 🟠 ACEPTABLE | Solo con ECDHE + AEAD (GCM, ChaCha20); sin CBC ni RSA estático |
 | **TLS 1.3** | ✅ Actual | 2018 | 🟢 RECOMENDADO | Estado del arte, eliminó debilidades |
 
-> **Nota**: TLS 1.4 no existe. El soporte post-cuántico llega a TLS 1.3 mediante grupos de intercambio híbridos (X25519MLKEM768).
+> **Nota**: TLS 1.4 no existe. El soporte post-cuántico llega a TLS 1.3 mediante grupos de intercambio híbridos (X25519MLKEM768, SecP384r1MLKEM1024; RFC 10024).
 
 ### Cifrados simétricos recomendados
 
@@ -73,16 +75,17 @@ Se clasifica las recomendaciones en **4 niveles de seguridad**:
 
 | Método | Tamaño | Seguridad | PFS | Recomendación |
 |--------|--------|----------|-----|----------------|
-| **ECDHE-P256** | 256 bits | 🟠 Media | ✅ Sí | Aceptable |
-| **ECDHE-P384** | 384 bits | 🟢 Alta | ✅ Sí | Recomendado |
-| **ECDHE-P521** | 521 bits | 🟢 Muy Alta | ✅ Sí | Máxima seguridad |
-| **X25519** | 256 bits | 🟢 Alta | ✅ Sí | Moderno y rápido |
-| **X448** | 448 bits | 🟢 Muy Alta | ✅ Sí | Mayor seguridad que X25519 |
-| **DH grupos < 2048** | 1024 bits | 🔴 Baja | ❌ No | Vulnerable (Logjam) |
-| **DH grupo 14** | 2048 bits | 🟠 Media | ✅ Sí | Mínimo aceptable |
-| **DH grupo 19** | 256 bits (P-256) | 🟢 Alta | ✅ Sí | ECDH moderno |
-| **DH grupo 21** | 521 bits (P-521) | 🟢 Muy Alta | ✅ Sí | Máxima seguridad |
+| **ECDHE-P256** | 256 bits | 🟠 En retirada | ✅ Sí | Evitar en solitario |
+| **ECDHE-P384** | 384 bits | 🟠 Media | ✅ Sí | Respaldo clásico provisional |
+| **ECDHE-P521** | 521 bits | 🟠 Media | ✅ Sí | Respaldo clásico provisional |
+| **X25519** | 256 bits | 🟠 En retirada | ✅ Sí | Solo dentro de un híbrido |
+| **X448** | 448 bits | 🟠 Media | ✅ Sí | No post-cuántico |
+| **DH grupos < 2048** | < 2048 bits | 🔴 Baja | ❌ No | Vulnerable (Logjam) |
+| **DH grupo 14** | 2048 bits | 🟠 En retirada | ✅ Sí | Solo compatibilidad; preferir ≥ 3072 |
+| **DH grupo 19** | 256 bits (P-256) | 🟠 En retirada | ✅ Sí | Evitar en solitario |
+| **DH grupo 21** | 521 bits (P-521) | 🟠 Media | ✅ Sí | Respaldo clásico provisional |
 | **X25519MLKEM768** (híbrido) | 1216 bytes (clave pública) | 🟢 Muy Alta | ✅ Sí | Recomendado, post-cuántico |
+| **SecP384r1MLKEM1024** (híbrido) | 1665 bytes (cliente) | 🟢 Muy Alta | ✅ Sí | Máxima seguridad, post-cuántico |
 | **RSA estático / DH-ECDH estático** | — | 🔴 Baja | ❌ No | 🚫 NO USAR (sin PFS; ROBOT, Marvin) |
 
 **PFS = Perfect Forward Secrecy** (si se compromete la clave privada, sesiones pasadas permanecen seguras)
@@ -105,20 +108,22 @@ Se clasifica las recomendaciones en **4 niveles de seguridad**:
 
 | Algoritmo | Tamaño Clave | Seguridad | Velocidad | Recomendación |
 |-----------|-------------|----------|-----------|----------------|
-| **RSA-2048** | 2048 bits | 🟠 Mínimo | Lenta | Aceptable hasta 2030 (NIST IR 8547); preferir ≥ 3072 |
-| **RSA-3072** | 3072 bits | 🟢 Alta | Lenta | Recomendado (≈128 bits) |
-| **RSA-4096** | 4096 bits | 🟢 Alta | Lenta | Recomendado RSA |
-| **ECDSA-P256** | 256 bits | 🟠 Media | Rápida | Aceptable |
-| **ECDSA-P384** | 384 bits | 🟢 Alta | Rápida | Recomendado ECDSA |
-| **EdDSA (Ed25519)** | 256 bits | 🟢 Muy Alta | Muy Rápida | ✅ MEJOR OPCIÓN |
-| **EdDSA (Ed448)** | 456 bits | 🟢 Extrema | Muy Rápida | Máxima seguridad |
+| **RSA-2048** | 2048 bits | 🟠 En retirada | Lenta | Migrar a ML-DSA; obsoleto después de 2030 |
+| **RSA-3072** | 3072 bits | 🟠 Media | Lenta | Provisional |
+| **RSA-4096** | 4096 bits | 🟠 Media | Lenta | Provisional |
+| **ECDSA-P256** | 256 bits | 🟠 En retirada | Rápida | Evitar; Chrome rechazará CA P-256 |
+| **ECDSA-P384** | 384 bits | 🟠 Media | Rápida | Provisional |
+| **EdDSA (Ed25519)** | 256 bits | 🟠 En retirada | Muy Rápida | Solo dentro de un híbrido |
+| **EdDSA (Ed448)** | 456 bits | 🟠 Media | Muy Rápida | Migrar a ML-DSA o SLH-DSA |
 | **DSA** | 1024-3072 bits | 🔴 Obsoleto | Lenta | 🚫 NO USAR (retirado en FIPS 186-5) |
+| **ML-DSA-65 / 87** | 1952 / 2592 bytes (clave pública) | 🟢 Muy Alta | Rápida | ✅ MEJOR OPCIÓN (FIPS 204) |
+| **SLH-DSA** | 32-64 bytes (clave pública) | 🟢 Muy Alta | Lenta | Alternativa basada en hash (FIPS 205) |
 
-**Ed25519 es la mejor opción moderna**: segura, rápida y sin vulnerabilidades conocidas.
+**ML-DSA es la opción recomendada** frente a la amenaza cuántica; las firmas clásicas quedan como solución de transición.
 
 Para cifrar con RSA usar siempre RSA-OAEP, nunca PKCS#1 v1.5 (ROBOT, Marvin).
 
-> **Nota**: RSA, ECDSA, EdDSA y ECDH son vulnerables a un ordenador cuántico. NIST IR 8547 (borrador) propone deprecarlos en 2030 y prohibirlos en 2035.
+> **Nota**: RSA, ECDSA, EdDSA, DH y ECDH son vulnerables a un ordenador cuántico. NIST IR 8547 (final, octubre 2026): obsoletos después de 2030 y no permitidos después de 2035.
 
 ### Protocolo SSH
 
@@ -126,20 +131,21 @@ Para cifrar con RSA usar siempre RSA-OAEP, nunca PKCS#1 v1.5 (ROBOT, Marvin).
 
 | Componente | Recomendado (Seguridad Media) | Recomendado (Seguridad Alta) |
 |-----------|--------------------------------|------------------------------|
-| **Host Key** | ecdsa-sha2-nistp256, ssh-ed25519 | ssh-ed25519 |
-| **Key Exchange** | curve25519-sha256 | mlkem768x25519-sha256 (OpenSSH ≥ 9.9), curve25519-sha256 |
+| **Host Key** | ssh-mldsa44-ed25519, ecdsa-sha2-nistp384 | ssh-mldsa44-ed25519 |
+| **Key Exchange** | mlkem768x25519-sha256 | mlkem768x25519-sha256 (sin respaldo clásico) |
 | **Encryption** | aes256-gcm@openssh.com, aes256-ctr, chacha20-poly1305@openssh.com | chacha20-poly1305@openssh.com, aes256-gcm@openssh.com |
 | **MAC** | hmac-sha2-256-etm@openssh.com | hmac-sha2-512-etm@openssh.com |
 | **Compression** | Desactivada | Desactivada |
-| **Versión OpenSSH** | ≥ 10.6 (mínima recomendada; strict-KEX desde 9.6) | ≥ 10.6 (mínima recomendada; ML-KEM híbrido desde 9.9) |
+| **Versión OpenSSH** | ≥ 10.6 (ssh-mldsa44-ed25519) | ≥ 10.6p2 |
 
 ```bash
 # Configuración SSH segura (/etc/ssh/sshd_config)
 # strict-KEX (Terrapin): OpenSSH ≥ 9.6 en cliente y servidor
-# mlkem768x25519-sha256 requiere OpenSSH ≥ 9.9; con versiones anteriores, eliminarlo de KexAlgorithms
+# mlkem768x25519-sha256 requiere OpenSSH ≥ 9.9; ssh-mldsa44-ed25519 requiere ≥ 10.6
 Protocol 2
+HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key
 HostKey /etc/ssh/ssh_host_ed25519_key
-KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org
+KexAlgorithms mlkem768x25519-sha256
 Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 ```
@@ -150,24 +156,24 @@ MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 
 | Nivel | Ejemplos |
 |-------|----------|
-| 🟢 Recomendado seguridad alta (militar) | `mlkem768x25519-sha256`, `curve25519-sha256`, `chacha20-poly1305@openssh.com`, `aes256-gcm@openssh.com`, `hmac-sha2-256-etm@openssh.com`, `ssh-ed25519` |
-| 🟡 Aceptable por compatibilidad con lo que hay | `aes128-ctr`, `aes192-ctr`, `aes256-ctr`, `aes128-gcm@openssh.com`, `hmac-sha2-256/512` (sin `-etm`), `ecdh-sha2-nistp256/384/521`, `diffie-hellman-group14-sha256`, `group16-sha512`, claves `rsa-sha2-256/512` (RSA ≥ 3072), `ecdsa-sha2-nistp256` |
+| 🟢 Recomendado seguridad alta (militar) | `mlkem768x25519-sha256`, `ssh-mldsa44-ed25519`, `chacha20-poly1305@openssh.com`, `aes256-gcm@openssh.com`, `hmac-sha2-256-etm@openssh.com` |
+| 🟡 Aceptable por compatibilidad con lo que hay | `aes128-ctr`, `aes192-ctr`, `aes256-ctr`, `aes128-gcm@openssh.com`, `hmac-sha2-256/512` (sin `-etm`), `curve25519-sha256`, `ssh-ed25519`, `ecdh-sha2-nistp256/384/521`, `diffie-hellman-group14-sha256`, `group16-sha512`, claves `rsa-sha2-256/512` (RSA ≥ 3072), `ecdsa-sha2-nistp256` |
 | 🔴 Evitar: muy inseguros, rotos, vulnerables! | SSH v1, `3des-cbc`, `arcfour`, `blowfish-cbc`, `hmac-md5`, `hmac-sha1`, `diffie-hellman-group1-sha1`, `group14-sha1`, `ssh-rsa` (SHA-1), `ssh-dss` |
 
 - Los `aes*-cbc` están en el límite entre amarillo y rojo: solo si es imprescindible y con controles compensatorios.
 - **SSH expuesto a Internet o a proveedores:** solo verde, o amarillo muy acotado y justificado, con OpenSSH parcheado, acceso por clave y filtrado por IP o VPN.
 - **LAN internas y redes de gestión aisladas:** el verde es el objetivo. Se tolera amarillo mientras haya equipos que no puedan actualizarse, con controles compensatorios (segmentación, bastión o salto, registro y plan de actualización).
-- **Versión mínima recomendada: OpenSSH 10.6.** Los mínimos técnicos de cada función son 9.6 (strict-KEX, Terrapin) y 9.9 (ML-KEM híbrido). En distribuciones con parches retroportados, comprobar el parche y no solo el número de versión.
+- **Versión mínima recomendada: OpenSSH 10.6.** Los mínimos técnicos de cada función son 9.6 (strict-KEX, Terrapin) y 9.9 (ML-KEM híbrido). En distribuciones con parches retroportados, comprobar el parche y no solo el número de versión. Las claves `ssh-mldsa44-ed25519@openssh.com` experimentales de 10.4 deben regenerarse.
 
 #### IPsec (IKEv2)
 
 | Parámetro | Seguridad Media | Seguridad Alta |
 |-----------|-----------------|-----------------|
 | **Protocolo** | IKEv2 | IKEv2 (no IKEv1) |
-| **Autenticación** | SHA-256 | SHA-512 |
+| **Autenticación** | RSA ≥ 3072 o ECDSA P-384 | ML-DSA, si el equipo lo soporta |
 | **Cifrado** | AES-256-GCM | AES-256-GCM (o ChaCha20-Poly1305) |
-| **Grupo DH** | Grupo 19 (P-256) | Grupo 20 (P-384) o 21 (P-521) + ML-KEM (RFC 9370, híbrido) |
-| **Integridad** | SHA-256 | SHA-512 |
+| **Grupo DH** | Grupo 20 (P-384) | Grupo 20 o 21 + ML-KEM-1024 (RFC 9370, híbrido) |
+| **Integridad** | SHA-384 | SHA-512 |
 
 #### WPA/WiFi
 
@@ -181,13 +187,15 @@ MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 | **WPA3-Enterprise** | 🟢 Muy Alta | ✅ MEJOR | Modo 192 bits (GCMP-256, ECDH/ECDSA P-384, SHA-384) |
 | **WPA3 modo transición** | 🟠 Media | ⚠️ EVITAR | Permite downgrade a WPA2 (Dragonblood); exigir PMF |
 
+> **PQC:** WPA3-SAE no es post-cuántico. Proteger el tráfico sensible también con TLS, SSH o VPN híbridos.
+
 #### PGP/GPG
 
 | Componente | Recomendado (Media) | Recomendado (Alta) |
 |-----------|----------------------|----------------------|
 | **Cifrado Simétrico** | AES-192 | AES-256 |
-| **Cifrado Asimétrico** | ECDH Curve25519 | ECDH Curve25519 + X448 |
-| **Firma** | ECDSA P-256 o EdDSA | EdDSA (Ed25519) |
+| **Cifrado Asimétrico** | RSA ≥ 3072 o ECDH P-384 (provisional) | ML-KEM híbrido, si la implementación lo soporta |
+| **Firma** | ECDSA P-384 o RSA ≥ 3072 (provisional) | ML-DSA, si la implementación lo soporta |
 | **Hash** | SHA-256 | SHA-512 |
 | **Tamaño RSA (si se usa)** | 3072 bits | 4096 bits |
 | **Formato / integridad** | MDC obligatorio (EFAIL) | OpenPGP v6 (RFC 9580, AEAD OCB/GCM) si la implementación lo soporta |
@@ -209,10 +217,20 @@ MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 | **ML-KEM-1024** | Encapsulación | 1568 bytes (clave pública) | 🟢 NIST FIPS 203 | Muy Alta |
 | **ML-DSA** (Dilithium) | Firma | 1952 bytes (ML-DSA-65, clave pública) | 🟢 NIST FIPS 204 | Recomendado |
 | **SLH-DSA** (SPHINCS+) | Firma | Variable | 🟢 NIST FIPS 205 | Stateless |
-| **FN-DSA** (Falcon) | Firma | 897 bytes (Falcon-512, clave pública) | 🟠 FIPS 206 (borrador) | Compacto |
+| **FN-DSA** (Falcon) | Firma | 897 bytes (Falcon-512, clave pública) | 🟠 FIPS 206 (en desarrollo) | Esperar al estándar final |
 | **X25519MLKEM768** | KEM híbrido | 1216 bytes | 🟢 Desplegado en navegadores y CDN | Recomendado (TLS 1.3) |
 | **HQC** | Encapsulación (códigos) | — | 🟠 Seleccionado por NIST (2025), en estandarización | Respaldo de ML-KEM |
 | **LMS / XMSS** | Firma con estado | — | 🟢 NIST SP 800-208 | Firmware y arranque seguro |
+
+#### Tabla de sustitución
+
+| Algoritmo actual | Uso | Sustituir por |
+|------------------|-----|---------------|
+| **RSA-2048 / RSA-4096** | Intercambio de claves | ML-KEM (Kyber) |
+| **RSA** | Firma digital | ML-DSA (Dilithium) o SLH-DSA |
+| **DH / DHE, ECDH / ECDHE** | Intercambio de claves | ML-KEM (híbrido durante la transición) |
+| **ECDSA, DSA** | Firma digital | ML-DSA |
+| **Ed25519, Ed448** | Firma digital | ML-DSA o SLH-DSA |
 
 > **Nota**: Los algoritmos post-cuánticos de NIST (FIPS 203, 204 y 205, agosto de 2024) son los más actuales y recomendados. Se aconseja el modo **híbrido** (clásico + post-cuántico).
 
@@ -229,6 +247,7 @@ MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 | **Cifrados Modernos (Mal Usados)** | AES-ECB, AES-CBC (sin EtM), AES-CFB, AES-CTR sin MAC | Patrones (ECB), bit-flipping, padding oracle (CBC) | 🔴 CRÍTICO |
 | **Funciones Hash** | MD2, MD4, MD5, SHA-1 | Colisiones prácticas | 🔴 CRÍTICO |
 | **Intercambio Claves** | Diffie-Hellman < 2048 | Logjam, pre-computation | 🔴 CRÍTICO |
+| **Riesgo cuántico e IA (en retirada)** | P-256, X25519, Ed25519, RSA-2048 en solitario | Algoritmo de Shor; posibles debilidades no publicadas | 🟠 ALTO |
 | **Cifrado / intercambio RSA** | RSA estático, RSA PKCS#1 v1.5 | ROBOT, Marvin (padding oracle), sin PFS | 🔴 CRÍTICO |
 | **Suites obsoletas** | NULL, EXPORT, anónimas (aNULL/eNULL) | FREAK, Logjam | 🔴 CRÍTICO |
 
@@ -279,7 +298,7 @@ Grupos DH:
   - ❌ Grupo 1 (768 bits) - Totalmente roto
   - ❌ Grupo 2 (1024 bits) - Vulnerable a Logjam
   - ❌ Grupo 5 (1536 bits) - Insuficiente
-  - ✅ Mínimo: Grupo 14 (2048 bits)
+  - ✅ Mínimo: ≥ 3072 bits (Grupo 15 o superior); Grupo 14 solo por compatibilidad
   
 WEP/WPA:
   - ❌ Completamente comprometido
@@ -303,13 +322,15 @@ TLS 1.2 mal configurado:
 |--------|----------------|--------|
 | **Autoridad Certificadora** | CA reconocida (Let's Encrypt, Sectigo, etc.) | Validación de confianza |
 | **Algoritmo Firma** | SHA-256, SHA-384, SHA-512 | SHA-1 está deprecado |
-| **Algoritmo Clave** | RSA-2048+ (mejor ≥ 3072), ECDSA-P256/P384; EdDSA solo en PKI privada | Resistencia y compatibilidad con CA públicas |
+| **Algoritmo Clave** | RSA ≥ 3072 o ECDSA-P384 (provisional); ML-DSA cuando la CA lo ofrezca | Transición a PQC |
 | **Tipo Certificado** | DV, OV, EV (según necesidad) | Validación de dominio/organización |
 | **Validez** | Máx. 200 días (desde mar-2026), 100 días (2027) y 47 días (2029) según CA/B Forum; automatizar con ACME | Rotación frecuente = seguridad |
 | **SAN** | Múltiples dominios si es necesario | Flexibilidad y costo |
 | **OCSP Stapling** | Habilitado | Revocación sin latencia |
 | **Certificate Transparency** | Monitorizar los logs CT de tus dominios | Detecta certificados emitidos sin autorización |
 | **ECH** | Encrypted Client Hello donde sea posible | Oculta el SNI |
+| **Cadena de CA** | Sin claves de CA ECDSA P-256, intermedias incluidas | Chrome dejará de confiar el 15-03-2027 |
+| **PQC en la Web** | Preparar ML-DSA y Merkle Tree Certificates | Let's Encrypt los prevé para 02-2027 |
 
 ### Herramientas para Verificar Certificados
 
@@ -464,16 +485,18 @@ cat seguridad_baja.txt
 # En Apache: /etc/apache2/mods-enabled/ssl.conf
 SSLProtocol -all +TLSv1.3 +TLSv1.2
 SSLCipherSuite ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
-SSLOpenSSLConfCmd Curves X25519:X448:secp384r1
-# Con OpenSSL ≥ 3.5 (híbrido post-cuántico):
-# SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:secp384r1
+# Híbrido post-cuántico (OpenSSL ≥ 3.5):
+SSLOpenSSLConfCmd Curves X25519MLKEM768:SecP384r1MLKEM1024:secp384r1
+# Con versiones anteriores (sin PQC):
+# SSLOpenSSLConfCmd Curves secp384r1:X25519
 
 # En Nginx: /etc/nginx/nginx.conf
 ssl_protocols TLSv1.3 TLSv1.2;
 ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
-ssl_ecdh_curve X25519:X448:secp384r1;
-# Con OpenSSL ≥ 3.5 (híbrido post-cuántico):
-# ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;
+# Híbrido post-cuántico (OpenSSL ≥ 3.5):
+ssl_ecdh_curve X25519MLKEM768:SecP384r1MLKEM1024:secp384r1;
+# Con versiones anteriores (sin PQC):
+# ssl_ecdh_curve secp384r1:X25519;
 ssl_prefer_server_ciphers on;
 ```
 
@@ -481,15 +504,16 @@ ssl_prefer_server_ciphers on;
 
 ```bash
 # Editar /etc/ssh/sshd_config
-# (mlkem768x25519-sha256 requiere OpenSSH ≥ 9.9; con versiones anteriores, eliminarlo)
+# (requiere OpenSSH ≥ 10.6; los clientes sin PQC quedarán fuera, probar antes)
 Protocol 2
+HostKey /etc/ssh/ssh_host_mldsa44_ed25519_key
 HostKey /etc/ssh/ssh_host_ed25519_key
-KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org
+KexAlgorithms mlkem768x25519-sha256
 Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 
 # Reiniciar SSH
-sudo systemctl restart sshd
+sudo sshd -t && sudo systemctl restart sshd
 
 # Verificar configuración
 ssh-audit tu-servidor.com
@@ -520,13 +544,15 @@ grep -lE '"severity" *: *"(HIGH|CRITICAL)"' *.json > fallos.txt
 ./testssl.sh tu-servidor.com | grep "Cipher"
 
 # 2. Planificar migración
-# - Fase 1: TLS 1.3 + ECDHE moderno
-# - Fase 2: Híbrido X25519MLKEM768 (X25519 + ML-KEM-768)
-# - Fase 3: ML-KEM-1024 + ML-DSA
+# - Fase 1 (ya): inventario criptográfico y TLS 1.3
+# - Fase 2 (ya): híbridos X25519MLKEM768 / mlkem768x25519-sha256
+# - Fase 3 (antes de 2030-2035): ML-KEM-1024 + ML-DSA / SLH-DSA
 
 # 3. Implementar con OpenSSL ≥ 3.5 y OpenSSH ≥ 9.9 (soporte ML-KEM nativo)
 openssl list -kem-algorithms | grep -i ml-kem
 ssh -Q kex | grep mlkem
+ssh -Q key | grep -i mldsa
+openssl s_client -connect tu-servidor.com:443 -groups X25519MLKEM768 -brief </dev/null
 ```
 
 ---
@@ -537,32 +563,32 @@ ssh -Q kex | grep mlkem
 
 | Servicio | Protocolo | Cifrado | Key Exchange | Hash | Firma |
 |----------|-----------|---------|--------------|------|-------|
-| **HTTPS** | TLS 1.3 | AES-256-GCM | X25519MLKEM768 (híbrido) | SHA-256 | ECDSA-P384 |
-| **SSH** | SSH v2 | ChaCha20-Poly1305 | mlkem768x25519-sha256 | SHA-256 | Ed25519 |
-| **IPsec** | IKEv2 | AES-256-GCM | DH-21 (P-521) | SHA-512 | EdDSA |
-| **VPN** | WireGuard | ChaCha20-Poly1305 | X25519 | BLAKE2 | Ed25519 |
+| **HTTPS** | TLS 1.3 | AES-256-GCM | X25519MLKEM768 (híbrido) | SHA-384 | ECDSA-P384 → ML-DSA |
+| **SSH** | SSH v2 | ChaCha20-Poly1305 | mlkem768x25519-sha256 | SHA-256 | ssh-mldsa44-ed25519 |
+| **IPsec** | IKEv2 | AES-256-GCM | DH-21 + ML-KEM (híbrido) | SHA-512 | ECDSA-P384 → ML-DSA |
+| **VPN** | WireGuard | ChaCha20-Poly1305 | X25519 + PSK (mitigación) | BLAKE2 | N/A |
 | **WiFi** | WPA3 | AES-256-GCMP | SAE | SHA-384 | N/A |
-| **Base de Datos** | TLS 1.3 | AES-256-GCM | ECDHE-P384 | SHA-256 | Ed25519 |
+| **Base de Datos** | TLS 1.3 | AES-256-GCM | X25519MLKEM768 (híbrido) | SHA-384 | ECDSA-P384 → ML-DSA |
 | **Almacenamiento** | AES-256 | AES-256 (XTS) | Derivación clave | SHA-512 | N/A |
-| **Correo** | TLS 1.3 | AES-256-GCM | ECDHE-P256 | SHA-256 | EdDSA |
+| **Correo** | TLS 1.3 | AES-256-GCM | X25519MLKEM768 (híbrido) | SHA-384 | ECDSA-P384 → ML-DSA |
 
 ### Por Nivel de Seguridad
 
 ```
-🟢 SEGURIDAD ALTA (Recomendado para 2025-2030):
+🟢 SEGURIDAD ALTA (Recomendado para 2026-2030):
    - TLS 1.3 / SSH v2 / IKEv2
    - AES-256-GCM o ChaCha20-Poly1305
-   - ECDHE con curvas modernas (P-384, X25519, X448)
-   - Híbrido post-cuántico X25519MLKEM768 donde esté disponible
+   - Híbridos post-cuánticos: SecP384r1MLKEM1024 o X25519MLKEM768
+   - ML-KEM para claves; ML-DSA o SLH-DSA para firmas
    - SHA-256/384/512
-   - EdDSA (Ed25519) para firmas
+   - ssh-mldsa44-ed25519 en SSH
 
 🟠 SEGURIDAD MEDIA (Aceptable con cuidado):
    - TLS 1.2 con cifrados GCM
    - AES-128-GCM (no recomendado solo)
-   - ECDHE-P256 mínimo
+   - X25519MLKEM768 (respaldo: ECDHE-P384)
    - SHA-256 mínimo
-   - ECDSA-P256 o RSA-3072+
+   - ECDSA-P384 o RSA-3072+ (provisional)
 
 🔴 SEGURIDAD BAJA (NO USAR):
    - SSLv3, TLS 1.0, TLS 1.1
@@ -575,7 +601,7 @@ ssh -Q kex | grep mlkem
 
 🟣 SEGURIDAD MILITAR (referencia: CNSA 2.0):
    - AES-256, SHA-384/512
-   - ECDH/ECDSA P-384
+   - ECDH/ECDSA P-384 (CNSA 1.0, solo transición)
    - ML-KEM-1024, ML-DSA-87
    - LMS/XMSS para firmware
 ```
@@ -623,7 +649,9 @@ cifrados/
 - [SANS Top 25 Weaknesses](https://www.sans.org/top25/)
 - [NIST PQC Project](https://csrc.nist.gov/projects/post-quantum-cryptography)
 - [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final), [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final)
-- [NIST IR 8547 - Transición a criptografía post-cuántica](https://csrc.nist.gov/pubs/ir/8547/ipd)
+- [NIST IR 8547 - Transición a criptografía post-cuántica](https://csrc.nist.gov/pubs/ir/8547/final)
+- [RFC 10024 - Híbridos ML-KEM en TLS 1.3](https://datatracker.ietf.org/doc/rfc10024/)
+- [Notas de versión de OpenSSH](https://www.openssh.org/releasenotes.html)
 - [Terrapin Attack](https://terrapin-attack.com/)
 
 ### Herramientas Relacionadas
