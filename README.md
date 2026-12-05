@@ -2,25 +2,39 @@
 
 ---
 
+> **Resumen ejecutivo (05-12-2026):** OpenAI y Anthropic [confirman debilidades](https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html) en parte de la criptografía de Internet, halladas con IA. No detallan los algoritmos; según ambas, los estándares PQC del NIST no están afectados y no hay peligro inmediato para el público. **Acción:** activar híbridos con ML-KEM, retirar CA ECDSA P-256 (Chrome, 15-03-2027) y planificar la migración. La computación cuántica probablemente empiece a romper RSA y ECC entre 2030 y 2035; la IA acelera el proceso.
+
+---
+
 ### 1.- Protocolos y [cifrados recomendados](https://github.com/hackingyseguridad/cifrados/blob/main/LEEME.md):
 
 [#1--protocolos-y-cifrados-recomendados](#1--protocolos-y-cifrados-recomendados)
 
 | Protocolo                             | Seguridad Media (Recomendado)                            | Seguridad Alta (Recomendado)                              |
 | ------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| **Protocolos TLS**                    | TLS 1.2 (solo ECDHE + AEAD), TLS 1.3                     | TLS 1.3                                                   |
+| **Protocolos TLS**                    | TLS 1.3, TLS 1.2 (solo ECDHE + AEAD, por compatibilidad) | TLS 1.3                                                   |
 | **Cifrado de transporte (TLS/SSH)**   | AES-128-GCM, CHACHA20-POLY1305                           | AES-256-GCM, CHACHA20-POLY1305                            |
-| **Intercambio de claves (TLS/IPsec)** | ECDHE (X25519, P-256, P-384), DH grupo 14 (2048 bits)    | ECDHE (P-384, P-521, X25519), DH grupo 21 (curva P-521)   |
-| **Funciones hash (HMAC)**             | SHA-2 (256, 384 bits)                                    | SHA-2 (512 bits), SHA-3                                   |
-| **Firma digital**                     | ECDSA (P-256), RSA (≥3072 bits)                          | EdDSA (Ed25519), ECDSA (P-384), RSA (4096 bits)           |
-| **IPsec IKEv2**                       | AES-256-GCM, SHA-2, DH grupo 19 (curva P-256)            | AES-256-GCM, SHA-384/512, DH grupo 20 (P-384) o 21 (P-521) + ML-KEM (RFC 9370, híbrido) |
-| **SSH v2**                            | curve25519-sha256, aes256-gcm@openssh.com o aes256-ctr, hmac-sha2-256-etm@openssh.com (OpenSSH ≥ 10.6 recomendado) | mlkem768x25519-sha256, ssh-ed25519, aes256-gcm@openssh.com, chacha20-poly1305@openssh.com (OpenSSH ≥ 10.6 recomendado) |
+| **Intercambio de claves (TLS/IPsec)** | X25519MLKEM768; respaldo: ECDHE P-384, DH ≥ 3072 bits    | SecP384r1MLKEM1024; respaldo: DH grupo 20 o 21            |
+| **Funciones hash (HMAC)**             | SHA-2 (256, 384 bits)                                    | SHA-2 (384, 512 bits), SHA-3                              |
+| **Firma digital**                     | ECDSA (P-384), RSA (≥3072 bits), provisionales           | ML-DSA-87, SLH-DSA                                        |
+| **IPsec IKEv2**                       | AES-256-GCM, SHA-384, DH grupo 20 (P-384)                | AES-256-GCM, SHA-384/512, DH grupo 20 o 21 + ML-KEM (RFC 9370, híbrido) |
+| **SSH v2**                            | mlkem768x25519-sha256, aes256-gcm@openssh.com (OpenSSH ≥ 10.6) | mlkem768x25519-sha256, ssh-mldsa44-ed25519, aes256-gcm@openssh.com, chacha20-poly1305@openssh.com (OpenSSH ≥ 10.6p2) |
 | **WiFi**                              | WPA2-AES/CCMP (con PMF 802.11w), WPA3-SAE                | WPA3-Enterprise modo 192 bits (GCMP-256, P-384, SHA-384)  |
 | **PGP/GPG**                           | AES-192, ECDH (Curve25519), ECDSA                        | AES-256, EdDSA (Ed25519), RSA 4096, OpenPGP v6 (RFC 9580) |
-| **Post-cuántico (PQC)**               | X25519MLKEM768 (híbrido), ML-KEM-768 (Kyber), ML-DSA-65 (Dilithium) | ML-KEM-1024 (híbrido con ECDH P-384), ML-DSA-87, SLH-DSA (SPHINCS+), FN-DSA (Falcon), LMS/XMSS (firmware) |
+| **Post-cuántico (PQC)**               | X25519MLKEM768 (híbrido), ML-KEM-768 (Kyber), ML-DSA-65 (Dilithium) | ML-KEM-1024 (híbrido con ECDH P-384), ML-DSA-87, SLH-DSA (SPHINCS+), LMS/XMSS (firmware) |
 | **Contraseñas / KDF**                 | PBKDF2-HMAC-SHA256 (≥600.000 iteraciones), bcrypt (coste ≥12) | Argon2id, scrypt                                     |
 | **Cifrado en reposo**                 | AES-256-XTS (disco), AES-256-GCM                         | AES-256-GCM-SIV, XChaCha20-Poly1305 (nonce nunca repetido) |
-| **Cifrado asimétrico**                | RSA-OAEP (≥3072 bits)                                    | HPKE (RFC 9180) con X25519 o P-384                        |
+| **Cifrado asimétrico**                | RSA-OAEP (≥3072 bits), provisional                       | HPKE (RFC 9180) con KEM híbrido o PQC                     |
+
+**Migración poscuántica** (NIST: obsoletos después de 2030, no permitidos después de 2035)
+
+| Algoritmo actual                  | Sustituir por                                  |
+| --------------------------------- | ---------------------------------------------- |
+| **RSA-2048/4096** (claves)        | ML-KEM (Kyber)                                 |
+| **RSA** (firma)                   | ML-DSA (Dilithium) o SLH-DSA                   |
+| **DH/DHE, ECDH/ECDHE**            | ML-KEM (híbrido durante la transición)         |
+| **ECDSA, DSA**                    | ML-DSA                                         |
+| **Ed25519, Ed448**                | ML-DSA o SLH-DSA                               |
 
 ---
 
@@ -33,14 +47,15 @@
 | **Protocolos SSL/TLS obsoletos**  | SSLv2, SSLv3, TLS 1.0, TLS 1.1                                                             |
 | **Cifrados de bloque débiles**    | DES (40/56 bits), 3DES, RC2, RC4, IDEA, CAST5, Blowfish, suites NULL / EXPORT / anónimas (aNULL, eNULL) |
 | **Modos de operación inseguros**  | AES-ECB, AES-CBC (sin Encrypt-then-MAC), AES-CFB, AES-CTR sin MAC (cualquier modo sin autenticación)    |
-| **Intercambio de clave inseguro** | RSA estático (sin PFS; ROBOT, Marvin), DH/ECDH estático, PSK sin (EC)DHE, grupos DH < 2048 bits, curvas < 224 bits |
+| **Intercambio de clave inseguro** | RSA estático (sin PFS; ROBOT, Marvin), DH/ECDH estático, PSK sin (EC)DHE, grupos DH < 3072 bits, curvas < 256 bits |
 | **Funciones hash rotas**          | MD2, MD4, MD5, SHA-1 (en firmas y certificados; HMAC-SHA1 es solo obsoleto)                |
-| **Firma digital débil**           | RSA < 2048 bits, DSA, ECDSA con curvas < 224 bits o no estándar, ssh-rsa (SHA-1; usar rsa-sha2-256/512), RSASHA1 (DNSSEC) |
+| **Firma digital débil**           | RSA < 3072 bits, DSA, ECDSA con curvas < 256 bits o no estándar, ssh-rsa (SHA-1; usar rsa-sha2-256/512), RSASHA1 (DNSSEC) |
 | **IPsec**                         | IKEv1 (modo agresivo), grupos DH 1, 2 y 5, 3DES, MD5/SHA-1                                 |
 | **SSH**                           | SSH v1; cifrados: 3des-cbc, arcfour, blowfish-cbc, aes*-cbc; MACs: hmac-md5, hmac-sha1 (obsoletos); claves ssh-rsa (SHA-1), ssh-dss; OpenSSH < 9.6 (Terrapin) |
 | **WiFi**                          | WEP, WPA-TKIP, WPA2 con TKIP, WPS activado, WPA3 en modo transición o sin PMF              |
 | **PGP/GPG**                       | RSA < 3072 bits, DSA, ElGamal, IDEA, CAST5, 3DES, SHA-1, mensajes sin MDC/AEAD (EFAIL)     |
 | **Almacenamiento**                | MD5, SHA-1, SHA-256 sin sal/KDF para contraseñas, DES, 3DES, ECB, AES-128 (en contextos de alta seguridad) |
+| **En retirada (riesgo cuántico e IA)** | P-256, X25519, Ed25519 y RSA-2048 usados en solitario (criterio de precaución)  |
 | **No rotos, pero no recomendados (compatibilidad)** | CAMELLIA, ARIA, Twofish, Serpent: válidos, pero poco soportados; preferir AES o ChaCha20 |
 
 Vulnerabilidades conocidas asociadas: POODLE, BEAST, CRIME, Lucky13, Sweet32 (3DES), KRACK (WPA2), Dragonblood (WPA3), FragAttacks (WiFi), Logjam, FREAK, DROWN, SLOTH, Heartbleed, ROBOT y Marvin (RSA PKCS#1 v1.5), Raccoon (DH), Terrapin (SSH), EFAIL (PGP), BlastRADIUS (RADIUS/MD5), SHAttered (SHA-1), ataques a CBC (padding oracle, bit flipping)
@@ -57,6 +72,8 @@ Vulnerabilidades conocidas asociadas: POODLE, BEAST, CRIME, Lucky13, Sweet32 (3D
 
 <https://github.com/hackingyseguridad/certificado/>
 
+**Urgente:** Chrome dejará de confiar en claves de **CA** ECDSA P-256 el 15-03-2027; revisar toda la cadena, intermedias incluidas.
+
 ---
 
 ### 4.- Escaneo subrutinas:
@@ -68,6 +85,8 @@ testssl.sh IP/rango
 sh scan_cifrados.sh lista de IP en ip.txt
 
 nmap --script ssl-enum-ciphers -p 443 IP
+
+openssl s_client -connect IP:443 -groups X25519MLKEM768 -brief (OpenSSL ≥ 3.5)
 
 ssh-audit IP
 
