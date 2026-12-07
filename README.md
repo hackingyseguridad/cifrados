@@ -2,7 +2,7 @@
 
 ---
 
-> **Tablas resumen:**
+> **Recomendado:**  TLS 1.2/1.3, AES-GCM/ChaCha20, ECDHE, SHA-2/3 y firmas EdDSA/ECDSA/RSA ≥3072, y descarta lo obsoleto (SSL/TLS 1.0-1.1, DES/3DES, RC4, MD5, SHA-1, CBC). Con PQC, lo que cambia es el intercambio de claves (ML-KEM) y la firma (ML-DSA, SLH-DSA, Falcon), mientras que AES-256 y los hashes SHA-2/3 se mantienen.
 
 ---
 
