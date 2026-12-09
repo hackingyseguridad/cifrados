@@ -6,3 +6,10 @@ SecP384r1MLKEM1024
 
 # PQC: firma (segun soporte de CA y software)
 mldsa87
+
+# Cominaciones posibles:
+
+| Cipher Suite | Grupo de intercambio (KEM híbrido) | Firma PQC |
+| :--- | :--- | :--- |
+| TLS_AES_256_GCM_SHA384 | SecP384r1MLKEM1024 | mldsa87 |
+
