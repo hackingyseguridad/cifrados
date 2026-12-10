@@ -89,7 +89,7 @@ En TLS 1.3 la suite simétrica, el grupo de intercambio y la firma se negocian i
 | `TLS_AES_128_CCM_SHA256` | `SecP256r1MLKEM768` | `mldsa65` |
 | `TLS_AES_128_CCM_SHA256` | `SecP256r1MLKEM768` | `mldsa87` |
 
-Preferir AES-256-GCM y X25519MLKEM768 como perfil inicial. AES-128 y CCM pueden reservarse para necesidades de interoperabilidad; no todos los clientes soportan CCM. Las categorías de seguridad de cada componente no se suman.
+
 
 ### Nginx
 
