@@ -2,7 +2,7 @@
 
 > Seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas empresariales y de operador.
 >
-> Versiones y compatibilidades revisadas a 19 de Febrero de 2026.
+> Versiones y compatibilidades revisadas a 19 de Febrero de 2027.
 
 ### Indice
 
