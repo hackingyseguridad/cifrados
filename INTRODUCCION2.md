@@ -167,7 +167,7 @@ Repetir con `-groups X25519` para comprobar compatibilidad clásica. Revisar el 
 | 10.0+ | ML-KEM híbrido preferente por defecto; DSA eliminado |
 | 10.1+ | Advertencia del cliente ante intercambio no PQC (`WarnWeakCrypto`) |
 | 10.4 – 10.5 | Firma `mldsa44-ed25519` **experimental**, desactivada por defecto e incompatible con 10.6 |
-| 10.6+ | Firma híbrida PQC `ssh-mldsa44-ed25519` activa por defecto; `sshd` registra los intercambios no PQC |
+| 10.7+ | Firma híbrida PQC `ssh-mldsa44-ed25519` activa por defecto; `sshd` registra los intercambios no PQC |
 
 | KexAlgorithms | Uso | Desde |
 |---|---|---|
