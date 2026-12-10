@@ -315,5 +315,9 @@ No utilizar reintentos inseguros automáticos. Registrar excepciones con respons
 - [Apache mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html)
 - [Microsoft Schannel](https://learn.microsoft.com/en-us/windows-server/security/tls/tls-ssl-schannel-ssp-overview)
 
-> [!IMPORTANT]
-> Documento de referencia basado en los requisitos y ejemplos de la charla. Las versiones y configuraciones no se han revalidado contra las últimas publicaciones de cada fabricante ni ejecutado en laboratorio para esta edición. Validar sintaxis, soporte efectivo, interoperabilidad y políticas antes de producción. Realizar pruebas únicamente sobre activos autorizados.
+
+# 
+https://www.hackingyseguridad.com/
+#
+
+
