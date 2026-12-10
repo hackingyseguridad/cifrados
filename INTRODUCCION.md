@@ -21,7 +21,7 @@
 
 Desplegar criptografía postcuántica (PQC) progresivamente, manteniendo la interoperabilidad y la continuidad de los servicios. Identificar versiones mínimas, configurar mecanismos híbridos, comprobar la negociación efectiva y planificar la evolución de la PKI.
 
-La amenaza *Harvest Now, Decrypt Later* justifica priorizar comunicaciones cuya confidencialidad deba mantenerse durante años. No existe una fecha demostrada para la ruptura cuántica de RSA o ECC.
+La amenaza *Harvest Now, Decrypt Later* recluta ahora y descifra luego,  justifica priorizar comunicaciones cuya confidencialidad deba mantenerse durante años. No existe una fecha demostrada para la ruptura cuántica de RSA o ECC.
 
 ## 2. Algoritmos recomendados
 
