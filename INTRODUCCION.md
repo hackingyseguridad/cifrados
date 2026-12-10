@@ -2,7 +2,7 @@
 
 > Guía técnica de seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas TELCO.
 
-**Fecha de referencia:** 10 de diciembre de 2026 · **Estado:** guía de transición y laboratorio.
+**Fecha de referencia:** 19 de febrero de 2027
 
 ## Índice
 
