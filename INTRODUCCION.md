@@ -40,11 +40,6 @@ La amenaza *Harvest Now, Decrypt Later* "guarda datos ahora y descifra luego",  
 | ML-DSA (FIPS 204) | 44 / 65 / 87 | 2 / 3 / 5 |
 | SLH-DSA (FIPS 205) | 128 / 192 / 256, variantes SHA2 y SHAKE | 1 / 3 / 5 |
 
-```mermaid
-flowchart TD
- A[Establecimiento de claves: X25519 + ML-KEM-768] --> B[Autenticación: firma clásica o ML-DSA]
- B --> C[Cifrado simétrico: AES-GCM o ChaCha20-Poly1305]
-```
 
 El intercambio híbrido protege el secreto compartido mediante componentes clásicos y PQC. No implica autenticación postcuántica. ML-KEM no sustituye al cifrado simétrico.
 
