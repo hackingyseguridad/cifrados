@@ -47,7 +47,7 @@ El intercambio híbrido protege el secreto compartido mediante componentes clás
 
 ### Requisitos mínimos
 
-| Componente | Requisito de referencia |
+| Componente | Requisito |
 |---|---|
 | OpenSSL | 3.5+ para soporte nativo de ML-KEM y ML-DSA; X25519MLKEM768 preferente por defecto |
 | Nginx | Versión mantenida con ssl_conf_command (1.19.4+) y biblioteca TLS compatible |
