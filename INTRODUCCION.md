@@ -56,7 +56,7 @@ El intercambio híbrido protege el secreto compartido mediante componentes clás
 | Clientes | Biblioteca TLS compatible con los grupos negociados |
 | Protocolo | TLS 1.3 |
 
-Las versiones históricas de las directivas no son recomendaciones de instalación. Verificar el binario, la biblioteca enlazada y las actualizaciones del fabricante. IIS no utiliza OpenSSL como backend TLS habitual.
+
 
 ### Combinaciones objetivo
 
