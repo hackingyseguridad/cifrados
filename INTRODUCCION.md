@@ -216,17 +216,14 @@ Laboratorio con OpenSSL 3.5+:
 
 ```bash
 umask 077
-
 # Generar clave privada ML-DSA-65
-openssl genpkey -algorithm ML-DSA-65 -out servidor.key
-
+openssl genpkey -algorithm ML-DSA-65 -out certificado.key
 # Generar certificado autofirmado para hackingyseguridad.com
-openssl req -new -x509 -key servidor.key -out servidor.crt \
+openssl req -new -x509 -key certificado.key -out certificado.crt \
   -days 365 -subj '/CN=hackingyseguridad.com' \
   -addext 'subjectAltName=DNS:hackingyseguridad.com,DNS:www.hackingyseguridad.com'
-
 # Ver el contenido del certificado
-openssl x509 -in servidor.crt -text -noout
+openssl x509 -in certificado.crt -text -noout
 ```
 
 Un certificado autofirmado no es una PKI de producción. Comprobar soporte de firmas TLS, clientes, CA raíz e intermedias, HSM, revocación, renovación y tamaño de cadenas. No publicar claves privadas en GitHub. Utilizar certificados clásicos durante la transición si la interoperabilidad de ML-DSA no está garantizada.
