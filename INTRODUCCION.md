@@ -51,7 +51,7 @@ El intercambio híbrido protege el secreto compartido mediante componentes clás
 |---|---|
 | OpenSSL | 3.5+ para soporte nativo de ML-KEM y ML-DSA; X25519MLKEM768 preferente por defecto |
 | Nginx | Versión mantenida con ssl_conf_command (1.19.4+) y biblioteca TLS compatible |
-| Apache | 2.4.8+ para SSLOpenSSLConfCmd; utilizar una versión mantenida con OpenSSL 3.5+ |
+| Apache | 2.4.71 para SSLOpenSSLConfCmd; utilizar una versión mantenida con OpenSSL 3.5+ |
 | IIS | Schannel y compilación de Windows con soporte TLS ML-KEM; verificar documentación y política efectiva |
 | Clientes | Biblioteca TLS compatible con los grupos negociados |
 | Protocolo | TLS 1.3 |
