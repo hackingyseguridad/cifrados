@@ -62,7 +62,7 @@ El intercambio híbrido protege el secreto compartido mediante componentes clás
 
 En TLS 1.3 la suite simétrica, el grupo de intercambio y la firma se negocian independientemente. Las siguientes combinaciones son objetivos de interoperabilidad, no garantías de soporte efectivo.
 
-| Cipher Suite | Grupo híbrido | Firma |
+| Cipher Suite | Intercambio de Clave | Firma |
 |---|---|---|
 | `TLS_AES_256_GCM_SHA384` | `X25519MLKEM768` | `mldsa65` |
 | `TLS_AES_256_GCM_SHA384` | `X25519MLKEM768` | `mldsa87` |
