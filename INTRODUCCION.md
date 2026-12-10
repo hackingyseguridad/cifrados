@@ -1,6 +1,6 @@
 ## Cifrados postcuánticos (PQC): config, compatibilidad y migración
 
-> Seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas empresariales y de operador.
+> Seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas.
 >
 > Versiones y compatibilidades revisadas a **19 de Febrero de 2027**.
 
