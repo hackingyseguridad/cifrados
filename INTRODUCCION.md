@@ -1,4 +1,4 @@
-# Criptografía postcuántica (PQC): configuración, compatibilidad y migración
+# Cifrados postcuánticos (PQC): configuración, compatibilidad y migración
 
 > Guía técnica de seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas TELCO.
 
