@@ -2,8 +2,6 @@
 
 > seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas TELCO.
 
-**Fecha de referencia:** 19 de febrero de 2027
-
 ## Indice
 
 - [1. Objetivos](#1-objetivos)
@@ -23,7 +21,7 @@ Desplegar criptografía postcuántica (PQC) progresivamente, manteniendo la inte
 
 La amenaza *Harvest Now, Decrypt Later* recluta ahora y descifra luego,  justifica priorizar comunicaciones cuya confidencialidad deba mantenerse durante años. No existe una fecha demostrada para la ruptura cuántica de RSA o ECC.
 
-## 2. Algoritmos recomendados
+## 2. algoritmos recomendados
 
 | Algoritmo | Evolucion | Funcipn |
 |---|---|---|
