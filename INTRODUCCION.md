@@ -1,6 +1,6 @@
 ## Cifrados postcuánticos (PQC): config, compatibilidad y migración
 
-> seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas TELCO.
+> seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas .
 
 ### Indice
 
