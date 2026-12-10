@@ -4,7 +4,7 @@
 
 **Fecha de referencia:** 19 de febrero de 2027
 
-## Índice
+## Indice
 
 - [1. Objetivos](#1-objetivos)
 - [2. Algoritmos recomendados](#2-algoritmos-recomendados)
