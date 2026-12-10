@@ -226,7 +226,7 @@ openssl req -new -x509 -key certificado.key -out certificado.crt \
 openssl x509 -in certificado.crt -text -noout
 ```
 
-Un certificado autofirmado no es una PKI de producción. Comprobar soporte de firmas TLS, clientes, CA raíz e intermedias, HSM, revocación, renovación y tamaño de cadenas. No publicar claves privadas en GitHub. Utilizar certificados clásicos durante la transición si la interoperabilidad de ML-DSA no está garantizada.
+Un certificado autofirmado no es una PKI fiable de producción. - Comprobar soporte de firmas TLS, clientes, CA raíz e intermedias, HSM, revocación, renovación y tamaño de cadenas. - No publicar claves privadas en GitHub. certificado.key .
 
 ### 7. Coexistencia y políticas de seguridad
 
