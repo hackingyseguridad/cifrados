@@ -227,17 +227,7 @@ Un certificado autofirmado no es una PKI de producción. Comprobar soporte de fi
 
 ### 7. Coexistencia y políticas de seguridad
 
-```mermaid
-flowchart TD
- A[Negociación TLS / SSH / IKEv2] --> B{Intercambio PQC disponible?}
- B -->|Sí| C[Intercambio híbrido]
- B -->|No| D{Política permite clásico?}
- D -->|Sí| E[Clásico seguro y excepción registrada]
- D -->|No| F[Rechazar conexión]
- C --> G[Monitorización]
- E --> G
- F --> G
-```
+
 
 | Parámetro | Alta seguridad | Transición | Legado |
 |---|---|---|---|
@@ -274,7 +264,7 @@ No utilizar reintentos inseguros automáticos. Registrar excepciones con respons
 | Equipamiento legado | Según criticidad |
 
 
-### 9. Referencias
+### 9. Referencias:
 
 - [Cifrados recomendados](https://github.com/hackingyseguridad/cifrados)
 - [Certificados digitales](https://github.com/hackingyseguridad/certificado)
@@ -289,6 +279,7 @@ No utilizar reintentos inseguros automáticos. Registrar excepciones con respons
 - [Nginx SSL module](https://nginx.org/en/docs/http/ngx_http_ssl_module.html)
 - [Apache mod_ssl](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html)
 - [Microsoft Schannel](https://learn.microsoft.com/en-us/windows-server/security/tls/tls-ssl-schannel-ssp-overview)
+
 
 
 # 
