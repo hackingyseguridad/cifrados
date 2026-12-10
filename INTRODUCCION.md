@@ -161,7 +161,6 @@ sudo sshd -T | grep kexalgorithms
 ssh -vv -o KexAlgorithms=mlkem768x25519-sha256 usuario@pqc.lab
 ```
 
-No asumir que OpenSSH 10.7 genera certificados o claves de host PQC automáticamente. Verificar soporte de firmas de host y usuario por separado. Un KEX híbrido no convierte una firma Ed25519 en postcuántica.
 
 ### 5. VPN e IPsec
 
@@ -199,7 +198,6 @@ Dentro de la configuración de la CHILD_SA:
 esp_proposals = aes256gcm16
 ```
 
-Esta propuesta ESP no exige un intercambio independiente para cada renovación CHILD_SA. Si se requiere PFS híbrida en renovaciones, evaluar `aes256gcm16-ecp384-ke1_mlkem768` y verificar su soporte en ambos extremos. La primera CHILD_SA deriva del intercambio IKE inicial.
 
 ```bash
 swanctl --version
