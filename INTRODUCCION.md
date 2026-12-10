@@ -67,7 +67,7 @@ Las versiones históricas de las directivas no son recomendaciones de instalaci�
 
 En TLS 1.3 la suite simétrica, el grupo de intercambio y la firma se negocian independientemente. Las siguientes combinaciones son objetivos de interoperabilidad, no garantías de soporte efectivo.
 
-| Cipher Suite | Grupo híbrido | Firma objetivo |
+| Cipher Suite | Grupo híbrido | Firma |
 |---|---|---|
 | `TLS_AES_256_GCM_SHA384` | `X25519MLKEM768` | `mldsa65` |
 | `TLS_AES_256_GCM_SHA384` | `X25519MLKEM768` | `mldsa87` |
