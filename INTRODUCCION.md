@@ -23,7 +23,7 @@ La amenaza *Harvest Now, Decrypt Later* "guarda datos ahora y descifra luego",  
 
 ## 2. algoritmos recomendados
 
-| Algoritmo | Evolucion | Funcipn |
+| Algoritmo | Evolucion | Funcion |
 |---|---|---|
 | RSA-2048 / RSA-4096 | ML-KEM | Clave |
 | DH / DHE | ML-KEM o híbrido | Clave |
