@@ -23,6 +23,7 @@ La amenaza *Harvest Now, Decrypt Later* "guarda datos ahora y descifra luego",  
 
 ### 2. algoritmos recomendados
 
+
 | Algoritmo | Evolucion | Funcion |
 |---|---|---|
 | RSA-2048 / RSA-4096 | ML-KEM | Clave |
@@ -44,6 +45,8 @@ La amenaza *Harvest Now, Decrypt Later* "guarda datos ahora y descifra luego",  
 El intercambio híbrido protege el secreto compartido mediante componentes clásicos y PQC. No implica autenticación postcuántica. ML-KEM no sustituye al cifrado simétrico.
 
 ### 3. HTTPS/TLS
+
+TLS( Handshake( Intercambio de clave(ECDHE/ML-KEM) + Autenticación(Firma) ) + Registro(AES128GCM(Datos)) ) ------- // ------- TLS( Handshake( Intercambio de clave(ECDHE/ML-KEM) + Autenticación(Firma) ) + Registro(AES128GCM(Datos)) )
 
 ### Requisitos mínimos
 
