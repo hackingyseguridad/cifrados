@@ -217,7 +217,7 @@ ssh -vv -o KexAlgorithms=mlkem768x25519-sha256 usuario@pqc.lab
 
 En la salida de `ssh -vv`, revisar la línea `kex: algorithm:`.
 
-### Claves y firmas PQC (OpenSSH 10.6+ en ambos extremos)
+### Claves y firmas PQC (OpenSSH 10.7+ en ambos extremos)
 
 ```bash
 # Clave de usuario
