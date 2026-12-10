@@ -1,8 +1,8 @@
-# Cifrados postcuánticos (PQC): config, compatibilidad y migración
+## Cifrados postcuánticos (PQC): config, compatibilidad y migración
 
 > seguridad para HTTPS/TLS, SSH, VPN e IPsec en arquitecturas TELCO.
 
-## Indice
+### Indice
 
 - [1. Objetivos](#1-objetivos)
 - [2. Algoritmos recomendados](#2-algoritmos-recomendados)
@@ -15,13 +15,13 @@
 - [9. Demostraciones](#9-demostraciones)
 - [10. Referencias](#10-referencias)
 
-## 1. Objetivos
+### 1. Objetivos
 
 Desplegar criptografía postcuántica (PQC) progresivamente, manteniendo la interoperabilidad y la continuidad de los servicios. Identificar versiones mínimas, configurar mecanismos híbridos, comprobar la negociación efectiva y planificar la evolución de la PKI.
 
 La amenaza *Harvest Now, Decrypt Later* "guarda datos ahora y descifra luego",  justifica priorizar comunicaciones cuya confidencialidad deba mantenerse durante años. No existe una fecha demostrada para la ruptura cuántica de RSA o ECC.
 
-## 2. algoritmos recomendados
+### 2. algoritmos recomendados
 
 | Algoritmo | Evolucion | Funcion |
 |---|---|---|
@@ -48,7 +48,7 @@ flowchart TD
 
 El intercambio híbrido protege el secreto compartido mediante componentes clásicos y PQC. No implica autenticación postcuántica. ML-KEM no sustituye al cifrado simétrico.
 
-## 3. HTTPS/TLS
+### 3. HTTPS/TLS
 
 ### Requisitos mínimos
 
@@ -133,7 +133,7 @@ openssl s_client -connect pqc.lab:443 -servername pqc.lab \
 
 Repetir con `-groups X25519` para comprobar compatibilidad clásica. Revisar el grupo realmente negociado, la firma y la validación del certificado; no confundir la suite AES con soporte PQC. En producción comprobar también el nombre y la cadena de confianza mediante `-verify_hostname pqc.lab -verify_return_error`.
 
-## 4. SSH
+### 4. SSH
 
 | OpenSSH | Funcionalidad de referencia |
 |---|---|
@@ -168,7 +168,7 @@ ssh -vv -o KexAlgorithms=mlkem768x25519-sha256 usuario@pqc.lab
 
 No asumir que OpenSSH 10.7 genera certificados o claves de host PQC automáticamente. Verificar soporte de firmas de host y usuario por separado. Un KEX híbrido no convierte una firma Ed25519 en postcuántica.
 
-## 5. VPN e IPsec
+### 5. VPN e IPsec
 
 ### Requisitos mínimos
 
@@ -214,7 +214,7 @@ swanctl --list-sas
 
 Comprobar el intercambio adicional realmente ejecutado, no solo el algoritmo configurado. Evaluar autenticación PQC de forma independiente; no se presupone disponible en la versión mínima indicada. Revisar Cisco, Fortinet, Palo Alto y Check Point por modelo y firmware. Estas propuestas son para IPsec/IKEv2, no para OpenVPN o WireGuard.
 
-## 6. Certificados digitales PQC
+### 6. Certificados digitales PQC
 
 Laboratorio con OpenSSL 3.5+:
 
@@ -229,7 +229,7 @@ openssl x509 -in servidor.crt -text -noout
 
 Un certificado autofirmado no es una PKI de producción. Comprobar soporte de firmas TLS, clientes, CA raíz e intermedias, HSM, revocación, renovación y tamaño de cadenas. No publicar claves privadas en GitHub. Utilizar certificados clásicos durante la transición si la interoperabilidad de ML-DSA no está garantizada.
 
-## 7. Coexistencia y políticas de seguridad
+### 7. Coexistencia y políticas de seguridad
 
 ```mermaid
 flowchart TD
@@ -256,7 +256,7 @@ flowchart TD
 
 No utilizar reintentos inseguros automáticos. Registrar excepciones con responsable y fecha de retirada. Un perfil con autenticación clásica no es íntegramente postcuántico.
 
-## 8. Migración en una TELCO
+### 8. Migración 
 
 1. Inventariar algoritmos, certificados, librerías, appliances y dependencias (CBOM).
 2. Priorizar información de larga confidencialidad y activos críticos.
@@ -277,29 +277,8 @@ No utilizar reintentos inseguros automáticos. Registrar excepciones con respons
 | Cloud y portales públicos | Alta |
 | Equipamiento legado | Según criticidad |
 
-## 9. Demostraciones
 
-| Demo | Objetivo |
-|---|---|
-| TLS | Negociar X25519MLKEM768 y comparar con X25519 |
-| SSH | Comparar KEX clásico e híbrido mediante salida verbose |
-| PKI | Generar e inspeccionar un certificado ML-DSA-65 |
-| Coexistencia | Validar clientes modernos y antiguos; probar rechazo en perfil estricto |
-| IPsec | Establecer túnel entre dos VMs strongSwan y verificar IKE y renovaciones |
-
-### Propuesta de charla (60 minutos)
-
-| Bloque | Minutos |
-|---|---:|
-| Contexto y algoritmos | 10 |
-| HTTPS/TLS | 10 |
-| SSH | 10 |
-| VPN/IPsec | 10 |
-| PKI | 5 |
-| Coexistencia | 5 |
-| Demostraciones y recomendaciones | 10 |
-
-## 10. Referencias
+### 9. Referencias
 
 - [Cifrados recomendados](https://github.com/hackingyseguridad/cifrados)
 - [Certificados digitales](https://github.com/hackingyseguridad/certificado)
