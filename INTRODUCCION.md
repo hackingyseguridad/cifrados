@@ -25,16 +25,16 @@ La amenaza *Harvest Now, Decrypt Later* justifica priorizar comunicaciones cuya 
 
 ## 2. Algoritmos recomendados
 
-| Algoritmo clásico | Evolución recomendada | Función |
+| Algoritmo | Evolucion | Funcipn |
 |---|---|---|
-| RSA-2048 / RSA-4096 | ML-KEM | Establecimiento de claves |
-| DH / DHE | ML-KEM o híbrido | Establecimiento de claves |
-| ECDH / ECDHE | ML-KEM o híbrido | Establecimiento de claves |
-| RSA, ECDSA, DSA | ML-DSA / SLH-DSA | Firma digital |
-| Ed25519 / Ed448 | ML-DSA / SLH-DSA | Firma digital |
+| RSA-2048 / RSA-4096 | ML-KEM | Clave |
+| DH / DHE | ML-KEM o híbrido | Clave |
+| ECDH / ECDHE | ML-KEM o híbrido | Clave |
+| RSA, ECDSA, DSA | ML-DSA / SLH-DSA | Firma |
+| Ed25519 / Ed448 | ML-DSA / SLH-DSA | Firma |
 | AES-256 | Mantener | Cifrado simétrico |
 | ChaCha20 | Mantener | Cifrado simétrico |
-| SHA-256 / SHA-384 / SHA-512 | Mantener según política | Hash |
+| SHA-256 / SHA-384 / SHA-512 | Mantener  | Hash |
 
 | Familia | Parámetros | Categorías NIST |
 |---|---|---|
