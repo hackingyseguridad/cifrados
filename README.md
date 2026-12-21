@@ -29,6 +29,9 @@
 | **Cifrado en reposo**                 | AES-256-XTS (disco), AES-256-GCM                         | AES-256-GCM-SIV, XChaCha20-Poly1305 (nonce nunca repetido) |
 | **Cifrado asimétrico**                | RSA-OAEP (≥3072 bits), provisional                       | HPKE (RFC 9180) con KEM híbrido o PQC                     |
 
+
+[![http://hackingyseguridad.com/](https://github.com/hackingyseguridad/ia/raw/main/migracion.png)](https://github.com/hackingyseguridad/ia/blob/main/migracion.png)
+
 **Migración poscuántica** (NIST: obsoletos después de 2030, no permitidos después de 2035)
 
 | Algoritmo actual                  | Sustituir por                                  |
