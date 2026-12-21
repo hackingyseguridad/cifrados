@@ -30,7 +30,8 @@
 | **Cifrado asimétrico**                | RSA-OAEP (≥3072 bits), provisional                       | HPKE (RFC 9180) con KEM híbrido o PQC                     |
 
 
-[![http://hackingyseguridad.com/](https://github.com/hackingyseguridad/ia/raw/main/migracion.png)](https://github.com/hackingyseguridad/ia/blob/main/migracion.png)
+<img style="float:left" alt="http://hackingyseguridad.com/" src="https://github.com/hackingyseguridad/cifrados/blob/main/migracion.png">
+
 
 **Migración poscuántica** (NIST: obsoletos después de 2030, no permitidos después de 2035)
 
